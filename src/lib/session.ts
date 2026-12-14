@@ -1,0 +1,197 @@
+import type {
+  AppRoute,
+  AuthResult,
+  SijakRole,
+  SijakSession,
+  SijakUser,
+} from "@/types/sijak";
+
+const SESSION_KEY = "sijak_session_v1";
+export const DEMO_PASSWORD = "sijak2026";
+
+export const ROLE_LABELS: Record<SijakRole, string> = {
+  petugas_lapangan: "Petugas Lapangan",
+  danru: "Danru",
+  staf_terminal: "Staf Terminal",
+  pengawas_pimpinan: "Pengawas / Pimpinan",
+  administrator: "Administrator",
+};
+
+export const ROLE_ALLOWED_ROUTES: Record<SijakRole, AppRoute[]> = {
+  petugas_lapangan: ["/beranda", "/lapangan/input", "/data-harian"],
+  danru: ["/beranda", "/lapangan/input", "/data-harian"],
+  staf_terminal: ["/beranda", "/pemeriksaan", "/laporan"],
+  pengawas_pimpinan: ["/beranda", "/pemantauan", "/pelanggaran", "/laporan"],
+  administrator: [
+    "/beranda",
+    "/admin",
+    "/lapangan/input",
+    "/data-harian",
+    "/pemeriksaan",
+    "/pemantauan",
+    "/pelanggaran",
+    "/laporan",
+  ],
+};
+
+export const DEMO_ACCOUNTS: SijakUser[] = [
+  {
+    id: "usr-01",
+    nip: "1994031501",
+    email: "petugas@dishub.jakarta.go.id",
+    nama: "Budi Santoso",
+    role: "petugas_lapangan",
+    jabatan: "Anggota Checker Lapangan",
+    terminal: "Terminal Pulogadung",
+    shift: "Shift Pagi (06.00 - 14.00)",
+  },
+  {
+    id: "usr-02",
+    nip: "1989072102",
+    email: "danru@dishub.jakarta.go.id",
+    nama: "Hendra Wijaya",
+    role: "danru",
+    jabatan: "Komandan Regu (Danru)",
+    terminal: "Terminal Pulogadung",
+    shift: "Shift Pagi (06.00 - 14.00)",
+  },
+  {
+    id: "usr-03",
+    nip: "1991110403",
+    email: "staf@dishub.jakarta.go.id",
+    nama: "Restu Amalia",
+    role: "staf_terminal",
+    jabatan: "Staf Rekapitulasi Terminal",
+    terminal: "Terminal Pulogadung",
+  },
+  {
+    id: "usr-04",
+    nip: "1982051004",
+    email: "pengawas@dishub.jakarta.go.id",
+    nama: "Aceng Suryana",
+    role: "pengawas_pimpinan",
+    jabatan: "Ketua Pengawas / Kasatpel",
+    terminal: "Terminal Pulogadung",
+  },
+  {
+    id: "usr-05",
+    nip: "1996012805",
+    email: "admin@dishub.jakarta.go.id",
+    nama: "Muhammad Daffa",
+    role: "administrator",
+    jabatan: "Administrator Sistem SIJAK",
+    terminal: "Terminal Pulogadung",
+  },
+];
+
+function isBrowser(): boolean {
+  return typeof window !== "undefined";
+}
+
+function createSessionObject(user: SijakUser, rememberMe: boolean): SijakSession {
+  const now = Date.now();
+  const durationMs = rememberMe ? 7 * 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000;
+  return {
+    user,
+    rememberMe,
+    loggedInAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + durationMs).toISOString(),
+  };
+}
+
+export function saveSession(user: SijakUser, rememberMe: boolean): SijakSession {
+  const session = createSessionObject(user, rememberMe);
+  if (!isBrowser()) return session;
+
+  const serialized = JSON.stringify(session);
+  window.localStorage.removeItem(SESSION_KEY);
+  window.sessionStorage.removeItem(SESSION_KEY);
+
+  if (rememberMe) {
+    window.localStorage.setItem(SESSION_KEY, serialized);
+  } else {
+    window.sessionStorage.setItem(SESSION_KEY, serialized);
+  }
+  return session;
+}
+
+export function getSession(): SijakSession | null {
+  if (!isBrowser()) return null;
+
+  const raw =
+    window.localStorage.getItem(SESSION_KEY) ??
+    window.sessionStorage.getItem(SESSION_KEY);
+
+  if (!raw) return null;
+
+  try {
+    const parsed = JSON.parse(raw) as SijakSession;
+    if (!parsed?.user?.role || !parsed.expiresAt) {
+      clearSession();
+      return null;
+    }
+
+    const isExpired = new Date(parsed.expiresAt).getTime() <= Date.now();
+    if (isExpired) {
+      clearSession();
+      return null;
+    }
+
+    return parsed;
+  } catch {
+    clearSession();
+    return null;
+  }
+}
+
+export function clearSession(): void {
+  if (!isBrowser()) return;
+  window.localStorage.removeItem(SESSION_KEY);
+  window.sessionStorage.removeItem(SESSION_KEY);
+}
+
+export function authenticateUser(
+  identifier: string,
+  password: string,
+  rememberMe: boolean
+): AuthResult {
+  const normalized = identifier.trim().toLowerCase();
+  if (!normalized || !password) {
+    return {
+      ok: false,
+      message: "Isi NIP atau email beserta kata sandinya terlebih dahulu.",
+    };
+  }
+
+  const matchedUser = DEMO_ACCOUNTS.find(
+    (acc) =>
+      acc.nip.toLowerCase() === normalized ||
+      acc.email.toLowerCase() === normalized
+  );
+
+  if (!matchedUser || password !== DEMO_PASSWORD) {
+    return {
+      ok: false,
+      message: "NIP, email, atau kata sandi salah. Periksa lagi lalu coba masuk.",
+    };
+  }
+
+  const session = saveSession(matchedUser, rememberMe);
+  return { ok: true, session };
+}
+
+export function loginDemoRole(
+  role: SijakRole,
+  rememberMe: boolean
+): AuthResult {
+  const matchedUser = DEMO_ACCOUNTS.find((acc) => acc.role === role);
+  if (!matchedUser) {
+    return { ok: false, message: "Akun contoh untuk peran ini belum tersedia." };
+  }
+  const session = saveSession(matchedUser, rememberMe);
+  return { ok: true, session };
+}
+
+export function canAccessRoute(role: SijakRole, route: AppRoute): boolean {
+  return ROLE_ALLOWED_ROUTES[role].includes(route);
+}
