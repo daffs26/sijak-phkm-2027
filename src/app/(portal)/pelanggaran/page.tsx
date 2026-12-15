@@ -4,11 +4,16 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
+  Ban,
   CheckCircle2,
+  ClipboardList,
+  Clock,
   FileText,
+  MapPin,
   Scale,
   Search,
   ShieldAlert,
+  User,
 } from "lucide-react";
 import { usePortalUser } from "@/components/sijak/app-shell";
 import {
@@ -79,12 +84,12 @@ const ZONA_OPTIONS: DropdownOption[] = [
   {
     value: "jalur_khusus",
     label: ZONA_LABELS.jalur_khusus,
-    hint: "Area kantong shelter dalam terminal",
+    hint: "Kantong shelter dalam terminal",
   },
   {
     value: "jalur_umum",
     label: ZONA_LABELS.jalur_umum,
-    hint: "Akses keluar-masuk jalur umum",
+    hint: "Akses jalur umum sekitar terminal",
   },
 ];
 
@@ -135,13 +140,71 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
     [master.armada]
   );
 
-  const totalTemuan = records.length;
-  const totalSanksiAktif = records.filter(
-    (r) => r.statusSanksi === "Sanksi Aktif"
-  ).length;
-  const totalSanksiSelesai = records.filter(
-    (r) => r.statusSanksi === "Sanksi Selesai"
-  ).length;
+  const metrics = useMemo(() => {
+    let sanksiAktif = 0;
+    let temuanRekap = 0;
+    let sanksiSelesai = 0;
+    let jalurKhusus = 0;
+    let jalurUmum = 0;
+    let totalHariSkorsAktif = 0;
+    const categoryMap = new Map<string, number>();
+
+    for (const rec of records) {
+      if (rec.statusSanksi === "Sanksi Aktif") {
+        sanksiAktif += 1;
+        totalHariSkorsAktif += rec.lamaHariSanksi;
+      } else if (rec.statusSanksi === "Temuan Rekap") {
+        temuanRekap += 1;
+      } else {
+        sanksiSelesai += 1;
+      }
+
+      if (rec.zona === "jalur_khusus") {
+        jalurKhusus += 1;
+      } else {
+        jalurUmum += 1;
+      }
+
+      categoryMap.set(rec.kategori, (categoryMap.get(rec.kategori) ?? 0) + 1);
+    }
+
+    const topCategories = Array.from(categoryMap.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3);
+
+    return {
+      totalTemuan: records.length,
+      sanksiAktif,
+      temuanRekap,
+      sanksiSelesai,
+      jalurKhusus,
+      jalurUmum,
+      totalHariSkorsAktif,
+      topCategories,
+    };
+  }, [records]);
+
+  const selectedArmadaMeta = useMemo(
+    () => master.armada.find((a) => a.nopol === armadaNopol) ?? null,
+    [master.armada, armadaNopol]
+  );
+
+  const selectedArmadaHistory = useMemo(() => {
+    if (!armadaNopol) return null;
+    const matches = records.filter((r) => r.armadaNopol === armadaNopol);
+    const hasActiveSanction = matches.some(
+      (r) => r.statusSanksi === "Sanksi Aktif"
+    );
+    return { count: matches.length, hasActiveSanction };
+  }, [records, armadaNopol]);
+
+  const tabCounts: Record<"Semua" | StatusSanksi, number> = {
+    Semua: metrics.totalTemuan,
+    "Sanksi Aktif": metrics.sanksiAktif,
+    "Temuan Rekap": metrics.temuanRekap,
+    "Sanksi Selesai": metrics.sanksiSelesai,
+  };
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -154,6 +217,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
         rec.armadaNopol.toLowerCase().includes(q) ||
         rec.trayekKode.toLowerCase().includes(q) ||
         rec.kategori.toLowerCase().includes(q) ||
+        rec.uraian.toLowerCase().includes(q) ||
         (rec.kodeSigap?.toLowerCase().includes(q) ?? false)
       );
     });
@@ -232,89 +296,181 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
     );
   }
 
+  const specialRatio =
+    metrics.totalTemuan > 0
+      ? Math.round((metrics.jalurKhusus / metrics.totalTemuan) * 100)
+      : 0;
+
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
-      <Reveal variant="drop" delay={0}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-5">
+      <Reveal variant="drop">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
               Pelanggaran & Sanksi Armada
-            </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Catat temuan operasional lapangan dan tetapkan larangan narik 1
-              sampai 7 hari bila perlu.
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+              Catat temuan lapangan, pantau sebaran per jalur, dan kelola masa
+              larangan narik 1 sampai 7 hari.
             </p>
           </div>
+
           <Button
             variant="outline"
             nativeButton={false}
             render={<Link href="/laporan" />}
-            className="h-11 rounded-full border-line bg-surface px-4 text-sm font-semibold text-foreground hover:bg-surface-muted"
+            className="h-10 rounded-full border-line bg-surface px-4 text-xs font-semibold text-foreground shadow-2xs hover:bg-surface-muted"
           >
-            <FileText className="mr-1.5 h-4 w-4 text-umb-navy" />
+            <FileText className="mr-1.5 size-3.5 text-umb-navy" />
             Lihat di Laporan UPTAJ
           </Button>
         </div>
       </Reveal>
 
+      {/* 4 Kartu KPI Ringkas seirama dengan Beranda */}
       <Reveal variant="rise" delay={30}>
-        <div className="grid gap-3.5 sm:grid-cols-3">
-          <Card className="rounded-2xl border-umb-navy bg-umb-navy text-white shadow-none">
-            <CardContent className="p-5">
-              <p className="text-xs font-medium text-white/80">Total Temuan</p>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-3xl font-bold tabular-nums">
-                  <AnimatedMetricText value={String(totalTemuan)} />
-                </span>
-                <span className="text-xs text-white/75">catatan hari ini</span>
-              </div>
-            </CardContent>
-          </Card>
+        <section aria-label="Ringkasan pelanggaran hari ini">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <Card className="h-full border-transparent bg-gradient-to-br from-umb-navy to-[#0652A8] py-4 text-white shadow-xs ring-0">
+              <CardContent className="flex flex-col justify-between gap-3 px-4 sm:px-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-white/85">
+                      Total Temuan
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                      <span className="text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                        <AnimatedMetricText value={String(metrics.totalTemuan)} />
+                      </span>
+                      <span className="inline-flex items-center rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white">
+                        Hari Ini
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-umb-navy shadow-xs">
+                    <ShieldAlert className="size-4" />
+                  </div>
+                </div>
+                <p className="text-[11px] font-medium text-white/80">
+                  Khusus: {metrics.jalurKhusus} · Umum: {metrics.jalurUmum}
+                </p>
+              </CardContent>
+            </Card>
 
-          <Card className="rounded-2xl border-line bg-surface shadow-none">
-            <CardContent className="p-5">
-              <p className="text-xs font-medium text-muted-foreground">
-                Sanksi Aktif
-              </p>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-3xl font-bold tabular-nums text-destructive">
-                  <AnimatedMetricText value={String(totalSanksiAktif)} />
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  unit dalam masa larangan narik
-                </span>
-              </div>
-            </CardContent>
-          </Card>
+            <Card className="h-full border border-line bg-surface py-4 text-foreground shadow-xs ring-0">
+              <CardContent className="flex flex-col justify-between gap-3 px-4 sm:px-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-muted-foreground">
+                      Sanksi Aktif
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                      <span className="text-2xl font-extrabold tracking-tight text-destructive tabular-nums sm:text-3xl">
+                        <AnimatedMetricText
+                          value={String(metrics.sanksiAktif)}
+                          delay={30}
+                        />
+                      </span>
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          metrics.sanksiAktif > 0
+                            ? "bg-destructive/10 text-destructive"
+                            : "bg-surface-muted text-muted-foreground"
+                        }`}
+                      >
+                        {metrics.sanksiAktif > 0 ? "Skors Berjalan" : "Nihil"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                    <Ban className="size-4" />
+                  </div>
+                </div>
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  {metrics.totalHariSkorsAktif > 0
+                    ? `Akumulasi ${metrics.totalHariSkorsAktif} hari larangan narik`
+                    : "Tidak ada unit yang diskors"}
+                </p>
+              </CardContent>
+            </Card>
 
-          <Card className="rounded-2xl border-line bg-surface shadow-none">
-            <CardContent className="p-5">
-              <p className="text-xs font-medium text-muted-foreground">
-                Sanksi Selesai
-              </p>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-3xl font-bold tabular-nums text-umb-navy">
-                  <AnimatedMetricText value={String(totalSanksiSelesai)} />
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  siap beroperasi kembali
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+            <Card className="h-full border border-line bg-surface py-4 text-foreground shadow-xs ring-0">
+              <CardContent className="flex flex-col justify-between gap-3 px-4 sm:px-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-muted-foreground">
+                      Temuan Rekap
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                      <span className="text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">
+                        <AnimatedMetricText
+                          value={String(metrics.temuanRekap)}
+                          delay={60}
+                        />
+                      </span>
+                      <span className="inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-umb-navy">
+                        Pembinaan
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-umb-navy">
+                    <ClipboardList className="size-4" />
+                  </div>
+                </div>
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  Teguran langsung tanpa skors
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="h-full border border-line bg-surface py-4 text-foreground shadow-xs ring-0">
+              <CardContent className="flex flex-col justify-between gap-3 px-4 sm:px-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-muted-foreground">
+                      Sanksi Selesai
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-baseline gap-2">
+                      <span className="text-2xl font-extrabold tracking-tight text-umb-navy tabular-nums sm:text-3xl">
+                        <AnimatedMetricText
+                          value={String(metrics.sanksiSelesai)}
+                          delay={90}
+                        />
+                      </span>
+                      <span className="inline-flex items-center rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-bold text-foreground">
+                        Siap Narik
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground text-white">
+                    <CheckCircle2 className="size-4" />
+                  </div>
+                </div>
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  Sudah kembali beroperasi normal
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
       </Reveal>
 
       <div className="grid gap-5 lg:grid-cols-12">
+        {/* Kolom Kiri: Form Pencatatan Temuan */}
         <Reveal variant="rise" delay={60} className="lg:col-span-5">
-          <Card className="rounded-2xl border-line bg-surface shadow-none">
-            <CardHeader className="border-b border-line/70 pb-4">
-              <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
-                <ShieldAlert className="h-4 w-4 text-umb-navy" />
+          <Card className="border border-line bg-surface py-5 shadow-xs ring-0">
+            <CardHeader className="border-b border-line/70 px-5 pb-4">
+              <CardTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+                <ShieldAlert className="size-4 text-umb-navy" />
                 Catat Temuan Baru
               </CardTitle>
+              <p className="text-xs text-muted-foreground">
+                Pilih unit Jaklingko untuk melihat riwayat pelanggaran hari ini
+                sebelum menentukan tindak lanjut.
+              </p>
             </CardHeader>
-            <CardContent className="pt-5">
+
+            <CardContent className="px-5 pt-4">
               {notice && (
                 <Alert
                   variant={notice.type === "error" ? "destructive" : "default"}
@@ -325,9 +481,9 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                   }
                 >
                   {notice.type === "error" ? (
-                    <AlertCircle className="h-4 w-4" />
+                    <AlertCircle className="size-4" />
                   ) : (
-                    <CheckCircle2 className="h-4 w-4 text-umb-navy" />
+                    <CheckCircle2 className="size-4 text-umb-navy" />
                   )}
                   <AlertTitle className="font-semibold">
                     {notice.title}
@@ -336,7 +492,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                 </Alert>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-3.5">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-foreground">
                     Armada Terlapor
@@ -348,27 +504,63 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                     placeholder="Pilih nopol armada"
                     ariaLabel="Pilih nopol armada"
                   />
-                  {trayekKode && (
-                    <p className="text-xs text-muted-foreground">
-                      Trayek terdaftar:{" "}
-                      <span className="font-semibold text-umb-navy">
-                        {trayekKode}
+
+                  {selectedArmadaMeta && selectedArmadaHistory && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-background px-3 py-2 text-[11px]">
+                      <span className="font-medium text-foreground">
+                        <strong className="text-umb-navy">
+                          {selectedArmadaMeta.defaultTrayek}
+                        </strong>{" "}
+                        · {selectedArmadaMeta.operator}
                       </span>
-                    </p>
+                      <span
+                        className={`rounded-full px-2 py-0.5 font-semibold ${
+                          selectedArmadaHistory.hasActiveSanction
+                            ? "bg-destructive/10 text-destructive"
+                            : selectedArmadaHistory.count > 0
+                              ? "bg-accent text-umb-navy"
+                              : "bg-surface-muted text-muted-foreground"
+                        }`}
+                      >
+                        {selectedArmadaHistory.hasActiveSanction
+                          ? "Sedang Sanksi Aktif"
+                          : selectedArmadaHistory.count > 0
+                            ? `${selectedArmadaHistory.count} temuan hari ini`
+                            : "Catatan bersih"}
+                      </span>
+                    </div>
                   )}
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-foreground">
-                    Lokasi Jalur Terminal
-                  </Label>
-                  <SijakDropdown
-                    value={zona}
-                    onChange={(val) => setZona(val as ZonaJalur)}
-                    options={ZONA_OPTIONS}
-                    placeholder="Pilih jalur"
-                    ariaLabel="Pilih jalur terminal"
-                  />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-foreground">
+                      Lokasi Jalur
+                    </Label>
+                    <SijakDropdown
+                      value={zona}
+                      onChange={(val) => setZona(val as ZonaJalur)}
+                      options={ZONA_OPTIONS}
+                      placeholder="Pilih jalur"
+                      ariaLabel="Pilih jalur terminal"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="kode-sigap"
+                      className="text-xs font-semibold text-foreground"
+                    >
+                      Kode SIGAP (Opsional)
+                    </Label>
+                    <Input
+                      id="kode-sigap"
+                      value={kodeSigap}
+                      onChange={(e) => setKodeSigap(e.target.value)}
+                      placeholder="SGP-2026-042"
+                      className="h-11 rounded-xl border-line bg-surface text-sm font-medium uppercase tabular-nums"
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
@@ -388,28 +580,17 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label
-                    htmlFor="kode-sigap"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Kode Referensi SIGAP (Opsional)
-                  </Label>
-                  <Input
-                    id="kode-sigap"
-                    value={kodeSigap}
-                    onChange={(e) => setKodeSigap(e.target.value)}
-                    placeholder="Contoh: SGP-2026-042"
-                    className="h-11 rounded-xl border-line bg-surface font-medium uppercase"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="uraian-pelanggaran"
-                    className="text-xs font-semibold text-foreground"
-                  >
-                    Uraian Singkat Kejadian
-                  </Label>
+                  <div className="flex items-center justify-between">
+                    <Label
+                      htmlFor="uraian-pelanggaran"
+                      className="text-xs font-semibold text-foreground"
+                    >
+                      Uraian Singkat Kejadian
+                    </Label>
+                    <span className="text-[11px] tabular-nums text-muted-foreground">
+                      {uraian.trim().length} karakter
+                    </span>
+                  </div>
                   <textarea
                     id="uraian-pelanggaran"
                     rows={3}
@@ -424,10 +605,15 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                 </div>
 
                 <div className="space-y-2.5 rounded-2xl border border-line bg-background p-3.5">
-                  <div className="flex items-center gap-1.5">
-                    <Scale className="h-4 w-4 text-umb-navy" />
-                    <span className="text-xs font-semibold text-foreground">
-                      Keputusan Tindak Lanjut
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <Scale className="size-4 text-umb-navy" />
+                      <span className="text-xs font-semibold text-foreground">
+                        Keputusan Tindak Lanjut
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-medium text-muted-foreground">
+                      {penetapanSanksi ? "Skors Operasi" : "Non-Skors"}
                     </span>
                   </div>
 
@@ -478,7 +664,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                   {penetapanSanksi && (
                     <div className="space-y-2 pt-1">
                       <span className="block text-xs font-medium text-foreground">
-                        Durasi larangan beroperasi (hari)
+                        Durasi larangan beroperasi (hari kerja)
                       </span>
                       <div className="grid grid-cols-7 gap-1.5">
                         {DURASI_SANKSI_HARI.map((hari) => (
@@ -497,11 +683,15 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                         ))}
                       </div>
                       <p className="text-[11px] text-muted-foreground">
-                        Armada dilarang menarik penumpang selama{" "}
-                        <span className="font-semibold text-foreground">
+                        Unit ditandai{" "}
+                        <strong className="text-destructive">
+                          Sanksi Aktif
+                        </strong>{" "}
+                        dan dilarang berangkat selama{" "}
+                        <strong className="text-foreground">
                           {lamaHariSanksi} hari kerja
-                        </span>{" "}
-                        sesuai keputusan pengawas terminal.
+                        </strong>
+                        .
                       </p>
                     </div>
                   )}
@@ -520,133 +710,256 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
           </Card>
         </Reveal>
 
-        <Reveal variant="rise" delay={90} className="lg:col-span-7">
-          <Card className="rounded-2xl border-line bg-surface shadow-none">
-            <CardHeader className="space-y-3 border-b border-line/70 pb-4">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <CardTitle className="text-base font-semibold text-foreground">
-                  Daftar Temuan & Sanksi
-                </CardTitle>
-                <div className="relative w-full sm:w-60">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari nopol, trayek, SIGAP..."
-                    className="h-10 rounded-full border-line bg-background pl-9 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {FILTER_TABS.map((tab) => {
-                  const active = statusFilter === tab.value;
-                  return (
-                    <button
-                      key={tab.value}
-                      type="button"
-                      onClick={() => setStatusFilter(tab.value)}
-                      className={`min-h-9 rounded-full px-3.5 text-xs font-semibold transition-colors ${
-                        active
-                          ? "bg-umb-navy text-white"
-                          : "bg-surface-muted text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-3 pt-4">
-              {listNotice && (
-                <Alert className="rounded-xl border-umb-navy/20 bg-accent/60 text-umb-navy">
-                  <CheckCircle2 className="h-4 w-4 text-umb-navy" />
-                  <AlertDescription className="font-medium">
-                    {listNotice}
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {filteredRecords.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-line bg-background px-6 py-12 text-center">
-                  <p className="text-sm font-semibold text-foreground">
-                    Belum ada data pada filter ini
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Ubah kata kunci pencarian atau catat temuan baru di formulir
-                    sebelah kiri.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {filteredRecords.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-2xl border border-line bg-background/70 p-4 transition-colors hover:border-umb-navy/25"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold tabular-nums text-foreground">
-                            {item.armadaNopol}
-                          </span>
-                          <Badge
-                            variant="outline"
-                            className="border-line bg-surface font-semibold text-umb-navy"
-                          >
-                            {item.trayekKode}
-                          </Badge>
-                          <SanctionStatusBadge status={item.statusSanksi} />
-                        </div>
-                        <span className="text-xs font-medium tabular-nums text-muted-foreground">
-                          {item.waktuCatat}
-                        </span>
-                      </div>
-
-                      <p className="mt-2 text-sm font-semibold text-foreground">
-                        {item.kategori}
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        {item.uraian}
-                      </p>
-
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-3">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                          <span>{ZONA_LABELS[item.zona]}</span>
-                          {item.kodeSigap && (
-                            <span className="font-semibold text-umb-navy">
-                              SIGAP: {item.kodeSigap}
-                            </span>
-                          )}
-                          {item.penetapanSanksi && (
-                            <span className="font-semibold text-destructive">
-                              Larangan narik {item.lamaHariSanksi} hari
-                            </span>
-                          )}
-                          <span>Petugas: {item.dicatatOleh}</span>
-                        </div>
-
-                        {item.statusSanksi === "Sanksi Aktif" && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleCompleteSanction(item)}
-                            className="h-9 rounded-full border-umb-navy/30 bg-surface px-3.5 text-xs font-semibold text-umb-navy hover:bg-accent"
-                          >
-                            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
-                            Tandai Selesai
-                          </Button>
-                        )}
-                      </div>
+        {/* Kolom Kanan: Analisis Singkat + Daftar Terstruktur */}
+        <div className="space-y-4 lg:col-span-7">
+          {metrics.totalTemuan > 0 && (
+            <Reveal variant="rise" delay={75}>
+              <Card className="border border-line bg-surface py-4 shadow-xs ring-0">
+                <CardContent className="grid gap-4 px-5 sm:grid-cols-2">
+                  <div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-foreground">
+                        Sebaran Jalur Pelanggaran
+                      </span>
+                      <span className="font-semibold tabular-nums text-umb-navy">
+                        {specialRatio}% Jalur Khusus
+                      </span>
                     </div>
-                  ))}
+                    <div className="mt-2.5 flex h-2.5 overflow-hidden rounded-full bg-surface-muted">
+                      <div
+                        style={{ width: `${specialRatio}%` }}
+                        className="bg-umb-navy transition-[width] duration-300"
+                      />
+                      <div
+                        style={{ width: `${100 - specialRatio}%` }}
+                        className="bg-umb-cyan transition-[width] duration-300"
+                      />
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="size-2 rounded-full bg-umb-navy" />
+                        Jalur Khusus:{" "}
+                        <strong className="tabular-nums text-foreground">
+                          {metrics.jalurKhusus}
+                        </strong>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="size-2 rounded-full bg-umb-cyan" />
+                        Jalur Umum:{" "}
+                        <strong className="tabular-nums text-foreground">
+                          {metrics.jalurUmum}
+                        </strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-line pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
+                    <p className="text-xs font-semibold text-foreground">
+                      Pelanggaran Terbanyak
+                    </p>
+                    <div className="mt-2 space-y-1.5">
+                      {metrics.topCategories.map((cat) => (
+                        <div
+                          key={cat.name}
+                          className="flex items-center justify-between gap-2 text-[11px]"
+                        >
+                          <span className="truncate text-muted-foreground">
+                            {cat.name}
+                          </span>
+                          <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 font-bold tabular-nums text-foreground">
+                            {cat.count}x
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </Reveal>
+          )}
+
+          <Reveal variant="rise" delay={90}>
+            <Card className="border border-line bg-surface py-5 shadow-xs ring-0">
+              <CardHeader className="space-y-3 border-b border-line/70 px-5 pb-4">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <CardTitle className="text-base font-bold text-foreground">
+                      Daftar Temuan & Sanksi
+                    </CardTitle>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Menampilkan {filteredRecords.length} dari{" "}
+                      {records.length} catatan operasional.
+                    </p>
+                  </div>
+
+                  <div className="relative w-full sm:w-64">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Cari nopol, trayek, SIGAP..."
+                      aria-label="Cari temuan pelanggaran"
+                      className="h-9 rounded-full border-line bg-surface-muted/60 pl-8 text-xs focus-visible:bg-surface"
+                    />
+                  </div>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </Reveal>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {FILTER_TABS.map((tab) => {
+                    const active = statusFilter === tab.value;
+                    return (
+                      <button
+                        key={tab.value}
+                        type="button"
+                        onClick={() => setStatusFilter(tab.value)}
+                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? "bg-umb-navy text-white"
+                            : "bg-surface-muted text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <span>{tab.label}</span>
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                            active
+                              ? "bg-white/20 text-white"
+                              : "bg-surface text-foreground"
+                          }`}
+                        >
+                          {tabCounts[tab.value]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </CardHeader>
+
+              <CardContent className="space-y-3 px-5 pt-4">
+                {listNotice && (
+                  <Alert className="rounded-xl border-umb-navy/20 bg-accent/60 text-umb-navy">
+                    <CheckCircle2 className="size-4 text-umb-navy" />
+                    <AlertDescription className="font-medium">
+                      {listNotice}
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {filteredRecords.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-line bg-background px-6 py-12 text-center">
+                    <p className="text-sm font-semibold text-foreground">
+                      Belum ada data pada filter ini
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Ubah kata kunci pencarian atau catat temuan baru di
+                      formulir sebelah kiri.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {filteredRecords.map((item) => {
+                      const isActiveSanction =
+                        item.statusSanksi === "Sanksi Aktif";
+
+                      return (
+                        <article
+                          key={item.id}
+                          className={`rounded-2xl border bg-surface p-4 transition-colors ${
+                            isActiveSanction
+                              ? "border-destructive/30"
+                              : "border-line hover:border-umb-navy/30"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-extrabold tracking-tight tabular-nums text-foreground">
+                                {item.armadaNopol}
+                              </span>
+                              <Badge
+                                variant="outline"
+                                className="border-line bg-background font-semibold text-umb-navy"
+                              >
+                                {item.trayekKode}
+                              </Badge>
+                              <SanctionStatusBadge status={item.statusSanksi} />
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              {item.kodeSigap && (
+                                <span className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-bold tabular-nums text-umb-navy">
+                                  {item.kodeSigap}
+                                </span>
+                              )}
+                              <span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-muted-foreground">
+                                <Clock className="size-3" />
+                                {item.waktuCatat}
+                              </span>
+                            </div>
+                          </div>
+
+                          <h3 className="mt-2.5 text-sm font-bold text-foreground">
+                            {item.kategori}
+                          </h3>
+                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                            {item.uraian}
+                          </p>
+
+                          <div className="mt-3.5 flex flex-col gap-3 rounded-xl border border-line/80 bg-background px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]">
+                              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                                <MapPin className="size-3.5 text-umb-navy" />
+                                <span className="font-medium text-foreground">
+                                  {ZONA_LABELS[item.zona]}
+                                </span>
+                              </span>
+
+                              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                                <Scale className="size-3.5 text-umb-navy" />
+                                {item.penetapanSanksi ? (
+                                  <span
+                                    className={`font-bold ${
+                                      isActiveSanction
+                                        ? "text-destructive"
+                                        : "text-umb-navy"
+                                    }`}
+                                  >
+                                    Larangan narik {item.lamaHariSanksi} hari
+                                  </span>
+                                ) : (
+                                  <span className="font-medium text-foreground">
+                                    Pembinaan / Non-skors
+                                  </span>
+                                )}
+                              </span>
+
+                              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                                <User className="size-3.5 text-umb-navy" />
+                                <span>{item.dicatatOleh}</span>
+                              </span>
+                            </div>
+
+                            {isActiveSanction && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleCompleteSanction(item)}
+                                className="h-9 shrink-0 rounded-full border-umb-navy/30 bg-surface px-3.5 text-xs font-semibold text-umb-navy hover:bg-accent"
+                              >
+                                <CheckCircle2 className="mr-1.5 size-3.5" />
+                                Tandai Selesai
+                              </Button>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </Reveal>
+        </div>
       </div>
     </div>
   );
