@@ -2,15 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertCircle,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  Info,
-  Lock,
-} from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
+import { StatusAlertBanner } from "@/components/sijak/status-alert-banner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -19,6 +12,7 @@ import { MonasSkyline } from "@/components/ui/monas-skyline";
 import {
   DEMO_ACCOUNTS,
   DEMO_PASSWORD,
+  IS_DEMO_MODE,
   ROLE_LABELS,
   authenticateUser,
   getSession,
@@ -185,15 +179,12 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-background px-4 py-8 sm:px-6">
-      {/* Latar terbelah 50% Biru UMB di atas & terang di bawah */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-umb-navy"
       />
 
-      {/* Kartu Utama Split 2 Kolom dengan animasi masuk halus */}
       <main className="relative z-10 grid w-full max-w-4xl overflow-hidden rounded-3xl border border-line/80 bg-surface shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200 ease-out motion-reduce:animate-none md:grid-cols-2">
-        {/* Kolom Kiri: Form Login Simpel */}
         <section className="flex flex-col justify-center bg-surface px-7 py-10 sm:px-11 sm:py-12">
           <div className="mb-7 text-center">
             <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
@@ -205,26 +196,12 @@ export default function LoginPage() {
           </div>
 
           {activeFeedback && (
-            <Alert
-              variant={
-                activeFeedback.type === "error" ? "destructive" : "default"
-              }
-              className={`mb-5 animate-in fade-in slide-in-from-top-2 duration-300 ease-out motion-reduce:animate-none ${
-                activeFeedback.type === "info"
-                  ? "border-umb-cyan/40 bg-accent/60 text-foreground"
-                  : "border-destructive/30 bg-destructive/5"
-              }`}
-            >
-              {activeFeedback.type === "error" ? (
-                <AlertCircle className="size-4" />
-              ) : (
-                <Info className="size-4 text-umb-navy" />
-              )}
-              <AlertTitle className="font-semibold">
-                {activeFeedback.title}
-              </AlertTitle>
-              <AlertDescription>{activeFeedback.message}</AlertDescription>
-            </Alert>
+            <StatusAlertBanner
+              tone={activeFeedback.type}
+              title={activeFeedback.title}
+              message={activeFeedback.message}
+              className="mb-5"
+            />
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -333,53 +310,53 @@ export default function LoginPage() {
             </button>
           </p>
 
-          {/* Toggle Ringkas Uji Coba 5 Peran */}
-          <div className="mt-6 border-t border-line pt-3">
-            <button
-              type="button"
-              onClick={() => setShowDemoRoles((prev) => !prev)}
-              aria-expanded={showDemoRoles}
-              className="flex min-h-9 w-full items-center justify-between text-xs font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span>Masuk cepat (uji 5 peran)</span>
-              <ChevronDown
-                className={`size-4 transition-transform duration-200 ease-out motion-reduce:transition-none ${
-                  showDemoRoles ? "rotate-180" : ""
-                }`}
-              />
-            </button>
+          {IS_DEMO_MODE && (
+            <div className="mt-6 border-t border-line pt-3">
+              <button
+                type="button"
+                onClick={() => setShowDemoRoles((prev) => !prev)}
+                aria-expanded={showDemoRoles}
+                className="flex min-h-9 w-full items-center justify-between text-xs font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span>Masuk cepat (uji 5 peran)</span>
+                <ChevronDown
+                  className={`size-4 transition-transform duration-200 ease-out motion-reduce:transition-none ${
+                    showDemoRoles ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
 
-            <div
-              className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
-                showDemoRoles
-                  ? "mt-2.5 grid-rows-[1fr] opacity-100"
-                  : "grid-rows-[0fr] opacity-0"
-              }`}
-            >
-              <div className="overflow-hidden">
-                <div className="flex flex-wrap gap-1.5 pb-1">
-                  {(Object.keys(ROLE_LABELS) as SijakRole[]).map((role) => (
-                    <Button
-                      key={role}
-                      type="button"
-                      variant="outline"
-                      size="xs"
-                      onClick={() => handleDemoLogin(role)}
-                      className="min-h-8 border-line bg-surface-muted/70 px-2.5 text-[11px] font-medium text-foreground transition-[background-color,border-color,color] duration-150 hover:border-umb-navy motion-reduce:transition-none hover:bg-accent hover:text-umb-navy"
-                    >
-                      {ROLE_LABELS[role]}
-                    </Button>
-                  ))}
+              <div
+                className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+                  showDemoRoles
+                    ? "mt-2.5 grid-rows-[1fr] opacity-100"
+                    : "grid-rows-[0fr] opacity-0"
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="flex flex-wrap gap-1.5 pb-1">
+                    {(Object.keys(ROLE_LABELS) as SijakRole[]).map((role) => (
+                      <Button
+                        key={role}
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={() => handleDemoLogin(role)}
+                        className="min-h-8 border-line bg-surface-muted/70 px-2.5 text-[11px] font-medium text-foreground transition-[background-color,border-color,color] duration-150 hover:border-umb-navy motion-reduce:transition-none hover:bg-accent hover:text-umb-navy"
+                      >
+                        {ROLE_LABELS[role]}
+                      </Button>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-muted-foreground">
+                    Sandi demo: <code className="font-semibold">{DEMO_PASSWORD}</code>
+                  </p>
                 </div>
-                <p className="mt-1.5 text-[11px] text-muted-foreground">
-                  Sandi demo: <code className="font-semibold">{DEMO_PASSWORD}</code>
-                </p>
               </div>
             </div>
-          </div>
+          )}
         </section>
 
-        {/* Kolom Kanan: Ilustrasi Monas + Highlight Ringkas & Halus */}
         <aside
           onMouseEnter={() => setIsSlidePaused(true)}
           onMouseLeave={() => setIsSlidePaused(false)}
@@ -401,7 +378,6 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {/* Indikator Bar Smooth (Melebar saat Aktif) */}
           <div
             className="flex items-center justify-center gap-2"
             role="tablist"

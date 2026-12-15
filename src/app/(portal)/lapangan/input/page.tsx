@@ -3,9 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  AlertCircle,
   ArrowRight,
-  CheckCircle2,
   Clock,
   Minus,
   Plus,
@@ -22,7 +20,7 @@ import {
   type DropdownOption,
 } from "@/components/sijak/sijak-dropdown";
 import { SijakTimePicker } from "@/components/sijak/sijak-time-picker";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { StatusAlertBanner } from "@/components/sijak/status-alert-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -232,7 +230,6 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Strip Ringkas Mobile (menghemat ruang tanpa mengurangi informasi) */}
       <Reveal variant="drop" className="sm:hidden">
         <div className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-4 py-2.5 text-xs shadow-2xs">
           <div className="flex items-center gap-3">
@@ -264,7 +261,6 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
         </div>
       </Reveal>
 
-      {/* Bar Ringkas Desktop/Tablet (1 baris bersih, hemat ruang vertikal) */}
       <Reveal variant="drop" className="hidden sm:block">
         <div className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface px-5 py-3 shadow-2xs">
           <div className="flex items-center divide-x divide-line">
@@ -310,7 +306,6 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
       </Reveal>
 
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-12">
-        {/* Form Pencatatan Minimalis: Armada dulu -> Trayek otomatis */}
         <Reveal delay={40} className="min-w-0 lg:col-span-7">
           <Card className="gap-3 border border-line bg-surface py-4 shadow-2xs ring-0 sm:gap-4 sm:py-5">
             <CardHeader className="hidden flex-row items-center justify-between gap-2 px-5 sm:flex">
@@ -324,51 +319,36 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
 
             <CardContent className="px-4 sm:px-5">
               {banner && (
-                <Alert
-                  variant={banner.type === "error" ? "destructive" : "default"}
-                  className={`mb-4 animate-in fade-in slide-in-from-top-1 duration-150 ${
-                    banner.type === "success"
-                      ? "border-umb-cyan/40 bg-accent/60 text-foreground"
-                      : banner.type === "warning"
-                        ? "border-amber-300 bg-amber-50 text-foreground"
-                        : "border-destructive/30 bg-destructive/5"
-                  }`}
+                <StatusAlertBanner
+                  tone={banner.type}
+                  title={banner.title}
+                  message={banner.message}
+                  className="mb-4"
                 >
-                  {banner.type === "success" ? (
-                    <CheckCircle2 className="size-4 text-umb-navy" />
-                  ) : (
-                    <AlertCircle className="size-4" />
+                  {banner.type === "success" && (
+                    <Link
+                      href="/data-harian"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-umb-navy hover:underline"
+                    >
+                      <span>Lihat di Data Harian</span>
+                      <ArrowRight className="size-3.5" />
+                    </Link>
                   )}
-                  <AlertTitle className="font-semibold">
-                    {banner.title}
-                  </AlertTitle>
-                  <AlertDescription className="space-y-2">
-                    <p>{banner.message}</p>
-                    {banner.type === "success" && (
-                      <Link
-                        href="/data-harian"
-                        className="inline-flex items-center gap-1 text-xs font-bold text-umb-navy hover:underline"
-                      >
-                        <span>Lihat di Data Harian</span>
-                        <ArrowRight className="size-3.5" />
-                      </Link>
+                  {banner.type === "warning" &&
+                    validation?.hasSelisihWarning &&
+                    !validation.hasHardBlock && (
+                      <div className="pt-1">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => submitRecord(true)}
+                          className="h-9 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white hover:bg-umb-navy-hover"
+                        >
+                          Tetap Simpan (Tandai Cek Ulang)
+                        </Button>
+                      </div>
                     )}
-                    {banner.type === "warning" &&
-                      validation?.hasSelisihWarning &&
-                      !validation.hasHardBlock && (
-                        <div className="pt-1">
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => submitRecord(true)}
-                            className="h-9 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white hover:bg-umb-navy-hover"
-                          >
-                            Tetap Simpan (Tandai Cek Ulang)
-                          </Button>
-                        </div>
-                      )}
-                  </AlertDescription>
-                </Alert>
+                </StatusAlertBanner>
               )}
 
               <form
@@ -376,7 +356,6 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                 className="space-y-3.5 sm:space-y-4"
                 noValidate
               >
-                {/* Baris 1: Armada + Trayek (sejajar agar hemat ruang & minim scroll) */}
                 <div className="grid grid-cols-12 gap-2.5 sm:gap-3.5">
                   <div className="col-span-7 min-w-0 space-y-1.5">
                     <Label
@@ -426,7 +405,6 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                   </div>
                 </div>
 
-                {/* Baris 2: Shelter + Jam Aktual */}
                 <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-12 sm:gap-3.5">
                   <div className="min-w-0 min-[380px]:col-span-6 space-y-1.5">
                     <Label
@@ -482,7 +460,6 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                   </div>
                 </div>
 
-                {/* Baris 3: Zona Jalur (Segmented Pill Ringkas) */}
                 <div className="space-y-1.5">
                   <div className="grid grid-cols-2 rounded-xl border border-line bg-background p-1">
                     {(["jalur_khusus", "jalur_umum"] as ZonaJalur[]).map(
@@ -512,7 +489,6 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                   )}
                 </div>
 
-                {/* Baris 4: Jumlah Penumpang + Indikator Batas Wajar Terpadu */}
                 <div className="space-y-2.5 rounded-2xl border border-line bg-background/70 p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -615,7 +591,6 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
           </Card>
         </Reveal>
 
-        {/* Kolom Kanan: Pratinjau Visual khusus Desktop + Riwayat Singkat */}
         <div className="min-w-0 space-y-4 lg:col-span-5">
           <Reveal delay={80} variant="pop" className="hidden lg:block">
             <Card className="gap-4 border border-line bg-surface py-5 shadow-2xs ring-0">

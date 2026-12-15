@@ -4,10 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, FileSpreadsheet } from "lucide-react";
 import { usePortalUser } from "@/components/sijak/app-shell";
-import {
-  AnimatedMetricText,
-  Reveal,
-} from "@/components/sijak/motion-primitives";
+import { Reveal } from "@/components/sijak/motion-primitives";
+import { MobileSummaryCard } from "@/components/sijak/mobile-summary-card";
 import { PortalKpiGrid } from "@/components/sijak/portal-kpi-grid";
 import {
   SijakDropdown,
@@ -17,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { RoleKpiCard } from "@/lib/beranda-data";
 import {
   ZONA_LABELS,
+  computePunctualityStats,
   getDepartures,
   getMasterData,
   getViolations,
@@ -47,10 +46,10 @@ function PemantauanContent() {
   const totalPenumpang = filtered.reduce((sum, d) => sum + d.jumlahPenumpang, 0);
   const rataRataPax =
     totalArmada > 0 ? String(Math.round(totalPenumpang / totalArmada)) : "0";
-  const withJeda = filtered.filter((d) => d.jedaMenit !== null);
-  const tepatWaktu = withJeda.filter((d) => (d.jedaMenit ?? 99) <= 5).length;
-  const persenTepat =
-    withJeda.length > 0 ? Math.round((tepatWaktu / withJeda.length) * 100) : 0;
+  const punctuality = computePunctualityStats(filtered, master.trayek);
+  const tepatWaktu = punctuality.onTimeCount;
+  const persenTepat = punctuality.onTimePercent;
+  const measuredCount = punctuality.measuredCount;
   const sanksiAktif = violations.filter(
     (v) => v.statusSanksi === "Sanksi Aktif"
   ).length;
@@ -59,10 +58,12 @@ function PemantauanContent() {
     return master.trayek.map((t) => {
       const items = filtered.filter((d) => d.trayekKode === t.kode);
       const pax = items.reduce((s, i) => s + i.jumlahPenumpang, 0);
+      const measured = items.filter((i) => i.jedaMenit !== null);
       const avgJeda =
-        items.length > 0
+        measured.length > 0
           ? (
-              items.reduce((s, i) => s + (i.jedaMenit ?? 5), 0) / items.length
+              measured.reduce((s, i) => s + (i.jedaMenit ?? 0), 0) /
+              measured.length
             ).toFixed(1)
           : "-";
       return {
@@ -115,7 +116,7 @@ function PemantauanContent() {
       value: `${persenTepat}%`,
       delta: "Batas 5m",
       deltaDirection: "flat",
-      compareLabel: `${tepatWaktu}/${withJeda.length} tepat jadwal`,
+      compareLabel: `${tepatWaktu}/${measuredCount} tepat jadwal`,
       icon: "clock",
     },
   ];
@@ -174,76 +175,36 @@ function PemantauanContent() {
         </div>
       </Reveal>
 
-      {/* Ringkasan Mobile Terpadu (1 kartu bersih, bebas 4 kotak terpisah) */}
-      <Reveal variant="pop" className="md:hidden">
-        <div className="overflow-hidden rounded-2xl border border-umb-navy/15 bg-surface shadow-[0_10px_26px_-14px_rgba(2,44,104,0.25)]">
-          <div className="bg-gradient-to-br from-[#022C68] via-[#03367D] to-[#0548A3] px-4 py-3.5 text-white">
-            <div className="flex items-end justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-medium text-white/75">
-                  Keberangkatan Hari Ini
-                </p>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-3xl leading-none font-extrabold tracking-tight tabular-nums">
-                    <AnimatedMetricText value={String(totalArmada)} />
-                  </span>
-                  <span className="text-[11px] font-medium text-white/80">
-                    {master.trayek.length} rute
-                  </span>
-                </div>
-              </div>
+      <MobileSummaryCard
+        eyebrow="Keberangkatan Hari Ini"
+        metric={String(totalArmada)}
+        metricSuffix={
+          <span className="text-[11px] font-medium text-white/80">
+            {master.trayek.length} rute
+          </span>
+        }
+        gaugeLabel="Patuh Jeda 5m"
+        gaugePercent={persenTepat}
+        stats={[
+          { label: "Penumpang", value: String(totalPenumpang) },
+          {
+            label: "Rata-rata",
+            value: (
+              <>
+                {rataRataPax}{" "}
+                <span className="text-[11px] font-semibold">org</span>
+              </>
+            ),
+            tone: "navy",
+          },
+          {
+            label: "Sanksi Aktif",
+            value: String(sanksiAktif),
+            tone: sanksiAktif > 0 ? "destructive" : "default",
+          },
+        ]}
+      />
 
-              <div className="min-w-[104px] shrink-0 rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2 text-right">
-                <p className="text-[10px] font-medium text-white/75">
-                  Patuh Jeda 5m
-                </p>
-                <p className="mt-0.5 text-base font-extrabold text-white tabular-nums">
-                  {persenTepat}%
-                </p>
-                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                  <div
-                    style={{ width: `${persenTepat}%` }}
-                    className="h-full rounded-full bg-umb-cyan"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 divide-x divide-line bg-surface">
-            <div className="min-w-0 px-3 py-2.5">
-              <p className="truncate text-[11px] font-medium text-muted-foreground">
-                Penumpang
-              </p>
-              <p className="mt-0.5 text-base font-extrabold text-foreground tabular-nums">
-                <AnimatedMetricText value={String(totalPenumpang)} />
-              </p>
-            </div>
-            <div className="min-w-0 px-3 py-2.5">
-              <p className="truncate text-[11px] font-medium text-muted-foreground">
-                Rata-rata
-              </p>
-              <p className="mt-0.5 text-base font-extrabold text-umb-navy tabular-nums">
-                {rataRataPax} <span className="text-[11px] font-semibold">org</span>
-              </p>
-            </div>
-            <div className="min-w-0 px-3 py-2.5">
-              <p className="truncate text-[11px] font-medium text-muted-foreground">
-                Sanksi Aktif
-              </p>
-              <p
-                className={`mt-0.5 text-base font-extrabold tabular-nums ${
-                  sanksiAktif > 0 ? "text-destructive" : "text-foreground"
-                }`}
-              >
-                <AnimatedMetricText value={String(sanksiAktif)} />
-              </p>
-            </div>
-          </div>
-        </div>
-      </Reveal>
-
-      {/* Pengalih Seksi Mobile: Per Rute vs Per Shelter */}
       <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-surface p-1.5 lg:hidden">
         <button
           type="button"
@@ -269,13 +230,11 @@ function PemantauanContent() {
         </button>
       </div>
 
-      {/* 4 Metrik Pemantauan Live (Tablet/Desktop - seragam dengan Beranda) */}
       <PortalKpiGrid
         items={desktopKpis}
         ariaLabel="Indikator pemantauan utama"
       />
 
-      {/* Perbandingan per Rute & Rekap per Shelter */}
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-12">
         <Reveal
           delay={90}
@@ -362,7 +321,6 @@ function PemantauanContent() {
               </CardHeader>
 
               <CardContent className="mt-3 px-4 sm:px-5">
-                {/* List Shelter Ringkas khusus Mobile */}
                 <div className="divide-y divide-line md:hidden">
                   {shelterBreakdown.map((sh) => (
                     <div
@@ -390,7 +348,6 @@ function PemantauanContent() {
                   ))}
                 </div>
 
-                {/* Tabel Shelter Desktop: 4 kolom bersih tanpa teks terpotong 2 baris */}
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>

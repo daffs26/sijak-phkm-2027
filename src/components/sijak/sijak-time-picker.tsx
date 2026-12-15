@@ -417,7 +417,7 @@ export function SijakTimePicker({
         typeof document !== "undefined" &&
         createPortal(
           <>
-            {/* Popover Desktop terpasang ke body & terjaga di dalam batas viewport */}
+            {/* Portal ke body agar panel tidak terpotong batas Card */}
             {anchor && (
               <div
                 ref={desktopPanelRef}
@@ -435,7 +435,6 @@ export function SijakTimePicker({
               </div>
             )}
 
-            {/* Sheet Mobile aman dari tepi layar maupun frame Card */}
             <div
               className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-[1px] sm:hidden"
               onClick={() => setOpen(false)}

@@ -4,18 +4,17 @@ import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  AlertCircle,
   CheckCircle2,
   Clock,
   FileText,
+  PencilLine,
   Search,
   ShieldAlert,
+  Trash2,
 } from "lucide-react";
 import { usePortalUser } from "@/components/sijak/app-shell";
-import {
-  AnimatedMetricText,
-  Reveal,
-} from "@/components/sijak/motion-primitives";
+import { Reveal } from "@/components/sijak/motion-primitives";
+import { MobileSummaryCard } from "@/components/sijak/mobile-summary-card";
 import { PortalKpiGrid } from "@/components/sijak/portal-kpi-grid";
 import {
   SijakDropdown,
@@ -23,7 +22,7 @@ import {
 } from "@/components/sijak/sijak-dropdown";
 import type { RoleKpiCard } from "@/lib/beranda-data";
 import { SanctionStatusBadge } from "@/components/sijak/status-badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { StatusAlertBanner } from "@/components/sijak/status-alert-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,8 +33,10 @@ import {
   addViolation,
   appendStatusLog,
   completeViolationSanction,
+  deleteViolation,
   getMasterData,
   getViolations,
+  updateViolation,
 } from "@/lib/sijak-store";
 import type {
   KategoriPelanggaran,
@@ -147,6 +148,9 @@ function PelanggaranContent({
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileView, setMobileView] = useState<"daftar" | "catat">("daftar");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(15);
 
   const armadaOptions: DropdownOption[] = useMemo(
     () =>
@@ -248,6 +252,46 @@ function PelanggaranContent({
     if (notice?.type === "error") setNotice(null);
   }
 
+  function resetForm() {
+    setEditingId(null);
+    setArmadaNopol("");
+    setTrayekKode("");
+    setKategori("");
+    setKodeSigap("");
+    setUraian("");
+    setPenetapanSanksi(false);
+    setLamaHariSanksi(2);
+  }
+
+  function handleStartEdit(item: PelanggaranRecord) {
+    setEditingId(item.id);
+    setArmadaNopol(item.armadaNopol);
+    setTrayekKode(item.trayekKode);
+    setZona(item.zona);
+    setKategori(item.kategori);
+    setKodeSigap(item.kodeSigap ?? "");
+    setUraian(item.uraian);
+    setPenetapanSanksi(item.penetapanSanksi);
+    setLamaHariSanksi(item.lamaHariSanksi || 2);
+    setNotice(null);
+    setListNotice(null);
+    setMobileView("catat");
+  }
+
+  function handleDeleteViolation(item: PelanggaranRecord) {
+    const updated = deleteViolation(item.id);
+    appendStatusLog(
+      user.nama,
+      user.jabatan,
+      "Batalkan Temuan",
+      `Temuan ${item.armadaNopol} (${item.kategori}) dibatalkan oleh ${user.nama}.`
+    );
+    setRecords(updated);
+    setConfirmDeleteId(null);
+    if (editingId === item.id) resetForm();
+    setListNotice(`Catatan temuan ${item.armadaNopol} dibatalkan.`);
+  }
+
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -258,6 +302,34 @@ function PelanggaranContent({
         message:
           "Pilih nopol armada, jenis pelanggaran, dan tulis uraian kejadian minimal 8 karakter.",
       });
+      return;
+    }
+
+    if (editingId) {
+      const updated = updateViolation(editingId, {
+        armadaNopol,
+        trayekKode: trayekKode || "JAK-24",
+        zona,
+        kategori,
+        kodeSigap: kodeSigap.trim() ? kodeSigap.trim().toUpperCase() : undefined,
+        uraian: uraian.trim(),
+        penetapanSanksi,
+        lamaHariSanksi: penetapanSanksi ? lamaHariSanksi : 0,
+      });
+      appendStatusLog(
+        user.nama,
+        user.jabatan,
+        "Koreksi Temuan",
+        `Temuan ${armadaNopol} diperbarui (${kategori}).`
+      );
+      setRecords(updated);
+      setMobileView("daftar");
+      setNotice({
+        type: "success",
+        title: "Catatan temuan diperbarui",
+        message: `Perubahan untuk ${armadaNopol} tersimpan.`,
+      });
+      resetForm();
       return;
     }
 
@@ -292,13 +364,7 @@ function PelanggaranContent({
       message: `${armadaNopol} tercatat dan langsung masuk ringkasan laporan UPTAJ.`,
     });
 
-    setArmadaNopol("");
-    setTrayekKode("");
-    setKategori("");
-    setKodeSigap("");
-    setUraian("");
-    setPenetapanSanksi(false);
-    setLamaHariSanksi(2);
+    resetForm();
   }
 
   function handleCompleteSanction(rec: PelanggaranRecord) {
@@ -365,7 +431,6 @@ function PelanggaranContent({
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Bar Ringkas + Tautan Laporan */}
       <Reveal variant="drop">
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground sm:text-sm">
@@ -382,94 +447,35 @@ function PelanggaranContent({
         </div>
       </Reveal>
 
-      {/* Ringkasan Mobile Terpadu (selaras dengan kartu header Beranda & Pemantauan) */}
-      <Reveal variant="pop" className="md:hidden">
-        <div className="overflow-hidden rounded-2xl border border-umb-navy/15 bg-surface shadow-[0_10px_26px_-14px_rgba(2,44,104,0.25)]">
-          <div className="bg-gradient-to-br from-[#022C68] via-[#03367D] to-[#0548A3] px-4 py-3.5 text-white">
-            <div className="flex items-end justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-medium text-white/75">
-                  Temuan Hari Ini
-                </p>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-3xl leading-none font-extrabold tracking-tight tabular-nums">
-                    <AnimatedMetricText value={String(metrics.totalTemuan)} />
-                  </span>
-                  <span className="text-[11px] font-medium text-white/80">
-                    Khusus {metrics.jalurKhusus} &middot; Umum{" "}
-                    {metrics.jalurUmum}
-                  </span>
-                </div>
-              </div>
+      <MobileSummaryCard
+        eyebrow="Temuan Hari Ini"
+        metric={String(metrics.totalTemuan)}
+        metricSuffix={`Khusus ${metrics.jalurKhusus} · Umum ${metrics.jalurUmum}`}
+        gaugeLabel="Jalur Khusus"
+        gaugePercent={specialPercent}
+        stats={[
+          {
+            label: "Sanksi Aktif",
+            value: String(metrics.sanksiAktif),
+            tone: metrics.sanksiAktif > 0 ? "destructive" : "default",
+          },
+          {
+            label: "Pembinaan",
+            value: String(metrics.temuanRekap),
+            tone: "navy",
+          },
+          {
+            label: "Selesai",
+            value: String(metrics.sanksiSelesai),
+          },
+        ]}
+      />
 
-              <div className="min-w-[104px] shrink-0 rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2 text-right">
-                <p className="text-[10px] font-medium text-white/75">
-                  Jalur Khusus
-                </p>
-                <p className="mt-0.5 text-base font-extrabold text-white tabular-nums">
-                  {specialPercent}%
-                </p>
-                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                  <div
-                    style={{ width: `${specialPercent}%` }}
-                    className="h-full rounded-full bg-umb-cyan"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 divide-x divide-line bg-surface">
-            <div className="min-w-0 px-3 py-2.5">
-              <p className="truncate text-[11px] font-medium text-muted-foreground">
-                Sanksi Aktif
-              </p>
-              <p
-                className={`mt-0.5 text-base font-extrabold tabular-nums ${
-                  metrics.sanksiAktif > 0
-                    ? "text-destructive"
-                    : "text-foreground"
-                }`}
-              >
-                <AnimatedMetricText
-                  value={String(metrics.sanksiAktif)}
-                  delay={30}
-                />
-              </p>
-            </div>
-            <div className="min-w-0 px-3 py-2.5">
-              <p className="truncate text-[11px] font-medium text-muted-foreground">
-                Pembinaan
-              </p>
-              <p className="mt-0.5 text-base font-extrabold text-umb-navy tabular-nums">
-                <AnimatedMetricText
-                  value={String(metrics.temuanRekap)}
-                  delay={60}
-                />
-              </p>
-            </div>
-            <div className="min-w-0 px-3 py-2.5">
-              <p className="truncate text-[11px] font-medium text-muted-foreground">
-                Selesai
-              </p>
-              <p className="mt-0.5 text-base font-extrabold text-foreground tabular-nums">
-                <AnimatedMetricText
-                  value={String(metrics.sanksiSelesai)}
-                  delay={90}
-                />
-              </p>
-            </div>
-          </div>
-        </div>
-      </Reveal>
-
-      {/* 4 Kartu KPI (Tablet/Desktop - seragam dengan Beranda) */}
       <PortalKpiGrid
         items={desktopKpis}
         ariaLabel="Ringkasan pelanggaran hari ini"
       />
 
-      {/* Pengalih Tampilan Khusus Mobile agar user tidak lelah menggulir */}
       <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-surface p-1.5 lg:hidden">
         <button
           type="button"
@@ -496,7 +502,6 @@ function PelanggaranContent({
       </div>
 
       <div className="grid gap-5 lg:grid-cols-12">
-        {/* Kolom Kiri: Form Pencatatan Temuan */}
         <Reveal
           variant="rise"
           delay={60}
@@ -508,30 +513,18 @@ function PelanggaranContent({
             <CardHeader className="border-b border-line/70 px-5 pb-3.5">
               <CardTitle className="flex items-center gap-2 text-base font-bold text-foreground">
                 <ShieldAlert className="size-4 text-umb-navy" />
-                Catat Temuan Baru
+                {editingId ? "Koreksi Catatan Temuan" : "Catat Temuan Baru"}
               </CardTitle>
             </CardHeader>
 
             <CardContent className="px-5 pt-4">
               {notice && (
-                <Alert
-                  variant={notice.type === "error" ? "destructive" : "default"}
-                  className={
-                    notice.type === "success"
-                      ? "mb-4 rounded-xl border-umb-navy/20 bg-accent/60 text-umb-navy"
-                      : "mb-4 rounded-xl"
-                  }
-                >
-                  {notice.type === "error" ? (
-                    <AlertCircle className="size-4" />
-                  ) : (
-                    <CheckCircle2 className="size-4 text-umb-navy" />
-                  )}
-                  <AlertTitle className="font-semibold">
-                    {notice.title}
-                  </AlertTitle>
-                  <AlertDescription>{notice.message}</AlertDescription>
-                </Alert>
+                <StatusAlertBanner
+                  tone={notice.type}
+                  title={notice.title}
+                  message={notice.message}
+                  className="mb-4"
+                />
               )}
 
               <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -697,20 +690,33 @@ function PelanggaranContent({
                   )}
                 </div>
 
-                <Button
-                  type="submit"
-                  className="h-11 w-full rounded-full bg-umb-navy text-sm font-semibold text-white hover:bg-umb-navy-hover"
-                >
-                  {penetapanSanksi
-                    ? `Tetapkan Sanksi (${lamaHariSanksi} Hari)`
-                    : "Simpan Temuan"}
-                </Button>
+                <div className="flex gap-2">
+                  {editingId && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={resetForm}
+                      className="h-11 rounded-full border-line px-4 text-xs font-semibold"
+                    >
+                      Batal
+                    </Button>
+                  )}
+                  <Button
+                    type="submit"
+                    className="h-11 flex-1 rounded-full bg-umb-navy text-sm font-semibold text-white hover:bg-umb-navy-hover"
+                  >
+                    {editingId
+                      ? "Simpan Perubahan"
+                      : penetapanSanksi
+                        ? `Tetapkan Sanksi (${lamaHariSanksi} Hari)`
+                        : "Simpan Temuan"}
+                  </Button>
+                </div>
               </form>
             </CardContent>
           </Card>
         </Reveal>
 
-        {/* Kolom Kanan: Daftar Terstruktur */}
         <div
           className={`min-w-0 lg:col-span-7 ${
             mobileView === "daftar" ? "block" : "hidden lg:block"
@@ -769,12 +775,11 @@ function PelanggaranContent({
 
               <CardContent className="px-5 pt-2">
                 {listNotice && (
-                  <Alert className="mt-3 rounded-xl border-umb-navy/20 bg-accent/60 text-umb-navy">
-                    <CheckCircle2 className="size-4 text-umb-navy" />
-                    <AlertDescription className="font-medium">
-                      {listNotice}
-                    </AlertDescription>
-                  </Alert>
+                  <StatusAlertBanner
+                    tone="success"
+                    message={listNotice}
+                    className="mt-3"
+                  />
                 )}
 
                 {filteredRecords.length === 0 ? (
@@ -788,9 +793,10 @@ function PelanggaranContent({
                   </div>
                 ) : (
                   <div className="divide-y divide-line">
-                    {filteredRecords.map((item) => {
+                    {filteredRecords.slice(0, visibleCount).map((item) => {
                       const isActiveSanction =
                         item.statusSanksi === "Sanksi Aktif";
+                      const isConfirmingDelete = confirmDeleteId === item.id;
 
                       return (
                         <article
@@ -857,22 +863,79 @@ function PelanggaranContent({
                               &middot; {item.dicatatOleh}
                             </p>
 
-                            {isActiveSanction && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleCompleteSanction(item)}
-                                className="h-9 shrink-0 rounded-full border-umb-navy/30 bg-surface px-3.5 text-xs font-semibold text-umb-navy hover:bg-accent"
-                              >
-                                <CheckCircle2 className="mr-1.5 size-3.5" />
-                                Tandai Selesai
-                              </Button>
-                            )}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {isConfirmingDelete ? (
+                                <div className="flex items-center gap-1.5 rounded-full border border-destructive/30 bg-destructive/5 px-2.5 py-1">
+                                  <span className="text-[11px] font-medium text-destructive">
+                                    Hapus?
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteViolation(item)}
+                                    className="rounded-full bg-destructive px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                                  >
+                                    Ya
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteId(null)}
+                                    className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-foreground"
+                                  >
+                                    Batal
+                                  </button>
+                                </div>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStartEdit(item)}
+                                    aria-label={`Ubah temuan ${item.armadaNopol}`}
+                                    className="inline-flex min-h-9 items-center gap-1 rounded-full border border-line bg-surface px-2.5 text-[11px] font-semibold text-foreground hover:bg-surface-muted"
+                                  >
+                                    <PencilLine className="size-3 text-umb-navy" />
+                                    Ubah
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteId(item.id)}
+                                    aria-label={`Hapus temuan ${item.armadaNopol}`}
+                                    className="inline-flex min-h-9 items-center gap-1 rounded-full border border-destructive/25 bg-surface px-2.5 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
+                                  >
+                                    <Trash2 className="size-3" />
+                                  </button>
+                                </>
+                              )}
+
+                              {isActiveSanction && !isConfirmingDelete && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleCompleteSanction(item)}
+                                  className="h-9 shrink-0 rounded-full border-umb-navy/30 bg-surface px-3.5 text-xs font-semibold text-umb-navy hover:bg-accent"
+                                >
+                                  <CheckCircle2 className="mr-1.5 size-3.5" />
+                                  Tandai Selesai
+                                </Button>
+                              )}
+                            </div>
                           </div>
                         </article>
                       );
                     })}
+                    {filteredRecords.length > visibleCount && (
+                      <div className="pt-2 text-center">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setVisibleCount((prev) => prev + 15)}
+                          className="h-10 rounded-full border-line bg-surface px-5 text-xs font-semibold text-umb-navy hover:bg-accent"
+                        >
+                          Muat {filteredRecords.length - visibleCount} temuan
+                          lagi
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 )}
               </CardContent>

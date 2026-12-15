@@ -217,7 +217,7 @@ export function SijakDropdown<T extends string = string>({
         typeof document !== "undefined" &&
         createPortal(
           <>
-            {/* Popover Desktop (terpasang di body agar tidak pernah terpotong frame Card) */}
+            {/* Portal ke body agar menu tidak terpotong batas Card */}
             {anchor && (
               <div
                 ref={desktopMenuRef}
@@ -235,7 +235,6 @@ export function SijakDropdown<T extends string = string>({
               </div>
             )}
 
-            {/* Bottom Sheet Mobile (lebar penuh aman di semua ukuran ponsel) */}
             <div
               className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 backdrop-blur-[1px] sm:hidden"
               onClick={() => setOpen(false)}

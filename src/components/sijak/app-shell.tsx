@@ -44,6 +44,7 @@ import {
   type NavIconKey,
 } from "@/lib/beranda-data";
 import {
+  IS_DEMO_MODE,
   ROLE_LABELS,
   canAccessRoute,
   clearSession,
@@ -187,11 +188,26 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     return NAV_ITEMS.filter((item) => item.roles.includes(user.role));
   }, [user]);
 
-  // Untuk navigasi bawah ponsel: maksimal 4 menu utama + 1 tombol Menu bila lebih dari 4 item
+  // Untuk navigasi bawah ponsel: maksimal 4 menu utama + 1 tombol Lainnya bila lebih dari 4 item
   const bottomTabs = useMemo(() => {
     if (allowedMenu.length <= 4) return allowedMenu;
     return allowedMenu.slice(0, 4);
   }, [allowedMenu]);
+
+  const overflowMenu = useMemo(() => {
+    if (allowedMenu.length <= 4) return [];
+    return allowedMenu.slice(4);
+  }, [allowedMenu]);
+
+  const isOverflowRouteActive = useMemo(
+    () => overflowMenu.some((item) => item.href === currentRoute),
+    [overflowMenu, currentRoute]
+  );
+
+  const hasOverflowBadge = useMemo(
+    () => overflowMenu.some((item) => (liveBadgeCounts[item.href] ?? 0) > 0),
+    [overflowMenu, liveBadgeCounts]
+  );
 
   const prefetchRoute = useCallback(
     (href: string) => {
@@ -324,7 +340,6 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      {/* Sidebar Desktop */}
       <aside
         className={`hidden md:flex md:shrink-0 md:p-3 ${
           collapsed ? "md:w-[80px]" : "md:w-[248px]"
@@ -486,18 +501,19 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-2.5">
-              {/* Role switcher muncul dari tablet (md) hingga desktop */}
-              <div className="hidden md:block">
-                <SijakDropdown<SijakRole>
-                  size="sm"
-                  align="right"
-                  ariaLabel="Ganti peran pratinjau"
-                  value={user.role}
-                  onChange={handleSwitchRole}
-                  className="w-44"
-                  options={ROLE_OPTIONS}
-                />
-              </div>
+              {IS_DEMO_MODE && (
+                <div className="hidden md:block">
+                  <SijakDropdown<SijakRole>
+                    size="sm"
+                    align="right"
+                    ariaLabel="Ganti peran pratinjau"
+                    value={user.role}
+                    onChange={handleSwitchRole}
+                    className="w-44"
+                    options={ROLE_OPTIONS}
+                  />
+                </div>
+              )}
 
               <div className="relative" ref={notifRef}>
                 <button
@@ -549,7 +565,6 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 )}
               </div>
 
-              {/* Chip Profil Desktop/Tablet */}
               <div
                 title={`${user.nama} · ${ROLE_LABELS[user.role]}`}
                 className="hidden items-center gap-2 rounded-full border border-line bg-surface py-1 pr-3 pl-1 md:flex"
@@ -562,7 +577,6 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 </span>
               </div>
 
-              {/* Avatar Profil Mobile (membuka drawer peran & menu lengkap) */}
               <button
                 type="button"
                 onClick={() => setShowMobileMenu(true)}
@@ -604,7 +618,6 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Bottom Navigation Khusus Mobile (Bergaya Native App Putih Bersih) */}
       <nav
         aria-label="Navigasi bawah ponsel"
         className="fixed inset-x-0 bottom-0 z-30 rounded-t-2xl border-t border-line bg-surface/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(2,44,104,0.06)] backdrop-blur-md md:hidden"
@@ -644,18 +657,23 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             onClick={() => setShowMobileMenu(true)}
             aria-label="Buka semua menu dan ganti peran"
             className={`relative flex min-h-12 min-w-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] transition-colors duration-150 active:scale-95 ${
-              showMobileMenu
+              showMobileMenu || isOverflowRouteActive
                 ? "bg-accent font-bold text-umb-navy"
                 : "font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground"
             }`}
           >
             <LayoutGrid className="size-4" />
-            <span>Menu</span>
+            <span>Lainnya</span>
+            {hasOverflowBadge && (
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 right-3 size-2 rounded-full bg-umb-cyan"
+              />
+            )}
           </button>
         </div>
       </nav>
 
-      {/* Mobile Bottom Sheet Drawer: Semua Menu, Pengalih Peran & Akun */}
       {showMobileMenu && (
         <div
           role="dialog"
@@ -694,78 +712,122 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
 
-            <div className="mt-3.5">
-              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                <UserCheck className="size-3.5 text-umb-navy" />
-                Ganti Peran
-              </p>
-              <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
-                {(Object.keys(ROLE_LABELS) as SijakRole[]).map((role) => {
-                  const active = user.role === role;
-                  return (
-                    <button
-                      key={role}
-                      type="button"
-                      onClick={() => handleSwitchRole(role)}
-                      className={`min-h-9 shrink-0 rounded-full px-3 text-[11px] font-semibold transition-colors ${
-                        active
-                          ? "bg-umb-navy text-white"
-                          : "border border-line bg-background text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {ROLE_LABELS[role]}
-                    </button>
-                  );
-                })}
+            {IS_DEMO_MODE && (
+              <div className="mt-3.5">
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <UserCheck className="size-3.5 text-umb-navy" />
+                  Ganti Peran
+                </p>
+                <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
+                  {(Object.keys(ROLE_LABELS) as SijakRole[]).map((role) => {
+                    const active = user.role === role;
+                    return (
+                      <button
+                        key={role}
+                        type="button"
+                        onClick={() => handleSwitchRole(role)}
+                        className={`min-h-9 shrink-0 rounded-full px-3 text-[11px] font-semibold transition-colors ${
+                          active
+                            ? "bg-umb-navy text-white"
+                            : "border border-line bg-background text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {ROLE_LABELS[role]}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
-            <div className="mt-4">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Semua Menu ({allowedMenu.length})
-              </p>
-              <div className="divide-y divide-line rounded-2xl border border-line bg-background/60">
-                {allowedMenu.map((item) => {
-                  const isActive = currentRoute === item.href;
-                  const badgeCount = liveBadgeCounts[item.href] ?? 0;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      prefetch={true}
-                      onMouseEnter={() => prefetchRoute(item.href)}
-                      onClick={() => setShowMobileMenu(false)}
-                      className={`flex min-h-12 items-center justify-between gap-3 px-3.5 py-2.5 transition-colors first:rounded-t-2xl last:rounded-b-2xl ${
-                        isActive
-                          ? "bg-accent/60 font-semibold text-umb-navy"
-                          : "text-foreground hover:bg-surface-muted"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <NavIcon
-                          iconKey={item.icon}
-                          className={`size-4 shrink-0 ${
-                            isActive ? "text-umb-navy" : "text-muted-foreground"
-                          }`}
-                        />
-                        <span className="text-sm font-medium">
-                          {item.label}
-                        </span>
-                      </div>
+            {(overflowMenu.length > 0
+              ? [
+                  {
+                    title: `Fitur Lainnya (${overflowMenu.length})`,
+                    items: overflowMenu,
+                    featured: true,
+                  },
+                  {
+                    title: `Menu Utama (${bottomTabs.length})`,
+                    items: bottomTabs,
+                    featured: false,
+                  },
+                ]
+              : [
+                  {
+                    title: `Semua Menu (${allowedMenu.length})`,
+                    items: allowedMenu,
+                    featured: false,
+                  },
+                ]
+            ).map((section) => (
+              <div key={section.title} className="mt-4">
+                <p
+                  className={`mb-1.5 text-[11px] font-semibold uppercase tracking-wide ${
+                    section.featured ? "text-umb-navy" : "text-muted-foreground"
+                  }`}
+                >
+                  {section.title}
+                </p>
+                <div
+                  className={`divide-y divide-line rounded-2xl border ${
+                    section.featured
+                      ? "border-umb-navy/15 bg-accent/25"
+                      : "border-line bg-background/60"
+                  }`}
+                >
+                  {section.items.map((item) => {
+                    const isActive = currentRoute === item.href;
+                    const badgeCount = liveBadgeCounts[item.href] ?? 0;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        prefetch={true}
+                        onMouseEnter={() => prefetchRoute(item.href)}
+                        onClick={() => setShowMobileMenu(false)}
+                        className={`flex min-h-14 items-center justify-between gap-3 px-3.5 py-2.5 transition-colors first:rounded-t-2xl last:rounded-b-2xl ${
+                          isActive
+                            ? "bg-accent font-semibold text-umb-navy"
+                            : "text-foreground hover:bg-surface-muted"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div
+                            className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${
+                              isActive
+                                ? "bg-umb-navy text-white"
+                                : section.featured
+                                  ? "border border-line bg-surface text-umb-navy"
+                                  : "border border-line bg-surface text-muted-foreground"
+                            }`}
+                          >
+                            <NavIcon iconKey={item.icon} className="size-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">
+                              {item.label}
+                            </p>
+                            <p className="truncate text-[11px] text-muted-foreground">
+                              {item.hint}
+                            </p>
+                          </div>
+                        </div>
 
-                      <div className="flex items-center gap-2">
-                        {badgeCount > 0 && (
-                          <span className="rounded-full bg-umb-navy px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">
-                            {badgeCount}
-                          </span>
-                        )}
-                        <ArrowRight className="size-3.5 text-muted-foreground" />
-                      </div>
-                    </Link>
-                  );
-                })}
+                        <div className="flex shrink-0 items-center gap-2">
+                          {badgeCount > 0 && (
+                            <span className="rounded-full bg-umb-navy px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">
+                              {badgeCount}
+                            </span>
+                          )}
+                          <ArrowRight className="size-3.5 text-muted-foreground" />
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            ))}
 
             <div className="mt-4 border-t border-line pt-3">
               <Button

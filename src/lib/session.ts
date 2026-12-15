@@ -11,6 +11,8 @@ const SESSION_KEY = "sijak_session_v1";
 const MANAGED_USERS_KEY = "sijak_managed_users_v1";
 export const DEMO_PASSWORD = "sijak2026";
 
+export const IS_DEMO_MODE = process.env.NEXT_PUBLIC_ENABLE_DEMO_MODE !== "false";
+
 export const ROLE_LABELS: Record<SijakRole, string> = {
   petugas_lapangan: "Petugas Lapangan",
   danru: "Danru",
@@ -219,7 +221,8 @@ export function authenticateUser(
       acc.email.toLowerCase() === normalized
   );
 
-  if (!matchedUser || password !== DEMO_PASSWORD) {
+  const validPassword = matchedUser?.password ?? DEMO_PASSWORD;
+  if (!matchedUser || password !== validPassword) {
     return {
       ok: false,
       message: "NIP, email, atau kata sandi salah. Periksa lagi lalu coba masuk.",
@@ -251,6 +254,38 @@ export function loginDemoRole(
   }
   const session = saveSession(matchedUser, rememberMe);
   return { ok: true, session };
+}
+
+export function verifyAndChangePassword(
+  userId: string,
+  currentPassword: string,
+  nextPassword: string
+): { ok: boolean; message: string } {
+  const accounts = readManagedAccounts();
+  const target = accounts.find((acc) => acc.id === userId);
+  if (!target) {
+    return { ok: false, message: "Akun tidak ditemukan." };
+  }
+
+  const activePassword = target.password ?? DEMO_PASSWORD;
+  if (currentPassword !== activePassword) {
+    return { ok: false, message: "Kata sandi lama tidak sesuai." };
+  }
+
+  if (nextPassword.trim().length < 6) {
+    return {
+      ok: false,
+      message: "Kata sandi baru minimal 6 karakter.",
+    };
+  }
+
+  const updated = accounts.map((acc) =>
+    acc.id === userId ? { ...acc, password: nextPassword.trim() } : acc
+  );
+  if (isBrowser()) {
+    window.localStorage.setItem(MANAGED_USERS_KEY, JSON.stringify(updated));
+  }
+  return { ok: true, message: "Kata sandi berhasil diperbarui." };
 }
 
 export function canAccessRoute(role: SijakRole, route: AppRoute): boolean {

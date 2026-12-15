@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
-  CheckCircle2,
   ClipboardCheck,
   PencilLine,
   Plus,
@@ -19,8 +18,8 @@ import {
   type DropdownOption,
 } from "@/components/sijak/sijak-dropdown";
 import { SijakTimePicker } from "@/components/sijak/sijak-time-picker";
+import { StatusAlertBanner } from "@/components/sijak/status-alert-banner";
 import { DepartureStatusBadge } from "@/components/sijak/status-badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -82,6 +81,7 @@ function DataHarianContent({
   const [editPax, setEditPax] = useState("");
   const [editJam, setEditJam] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(15);
 
   const master = useMemo(() => getMasterData(), []);
 
@@ -133,6 +133,9 @@ function DataHarianContent({
       return true;
     });
   }, [records, statusFilter, trayekFilter, searchQuery]);
+
+  const visibleRecords = filteredRecords.slice(0, visibleCount);
+  const remainingCount = filteredRecords.length - visibleRecords.length;
 
   const canHandover = user.role === "danru" || user.role === "administrator";
 
@@ -223,20 +226,13 @@ function DataHarianContent({
       </Reveal>
 
       {notice && (
-        <Alert
-          className={`animate-in fade-in slide-in-from-top-1 duration-200 ${
-            notice.type === "success"
-              ? "border-umb-cyan/40 bg-accent/60 text-foreground"
-              : "border-line bg-surface text-foreground"
-          }`}
-        >
-          <CheckCircle2 className="size-4 text-umb-navy" />
-          <AlertTitle className="font-semibold">{notice.title}</AlertTitle>
-          <AlertDescription>{notice.message}</AlertDescription>
-        </Alert>
+        <StatusAlertBanner
+          tone={notice.type === "success" ? "success" : "info"}
+          title={notice.title}
+          message={notice.message}
+        />
       )}
 
-      {/* Panel Serah Terima Shift khusus Danru / Administrator */}
       {canHandover && (
         <Reveal delay={40}>
           <Card className="gap-3 border border-line bg-surface py-3.5 shadow-2xs ring-0">
@@ -278,7 +274,6 @@ function DataHarianContent({
         </Reveal>
       )}
 
-      {/* Toolbar Filter Status, Trayek & Pencarian */}
       <Reveal delay={70}>
         <Card className="gap-4 border border-line bg-surface py-4 shadow-2xs ring-0">
           <CardHeader className="space-y-3 px-5">
@@ -373,9 +368,8 @@ function DataHarianContent({
               </div>
             ) : (
               <>
-                {/* Tampilan List Ringkas khusus Mobile (bebas kotak bertumpuk) */}
                 <div className="divide-y divide-line md:hidden">
-                  {filteredRecords.map((rec) => (
+                  {visibleRecords.map((rec) => (
                     <div
                       key={rec.id}
                       className={`py-3.5 first:pt-1 last:pb-1 ${
@@ -432,7 +426,6 @@ function DataHarianContent({
                   ))}
                 </div>
 
-                {/* Tampilan Tabel Desktop */}
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full min-w-[760px] border-collapse text-left text-xs">
                     <thead>
@@ -447,7 +440,7 @@ function DataHarianContent({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
-                      {filteredRecords.map((rec) => (
+                      {visibleRecords.map((rec) => (
                         <tr
                           key={rec.id}
                           className={`transition-colors hover:bg-surface-muted/40 ${
@@ -512,13 +505,24 @@ function DataHarianContent({
                     </tbody>
                   </table>
                 </div>
+                {remainingCount > 0 && (
+                  <div className="mt-4 flex justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setVisibleCount((prev) => prev + 15)}
+                      className="h-10 rounded-full border-line bg-surface px-5 text-xs font-semibold text-umb-navy hover:bg-accent"
+                    >
+                      Muat {remainingCount} catatan lagi
+                    </Button>
+                  </div>
+                )}
               </>
             )}
           </CardContent>
         </Card>
       </Reveal>
 
-      {/* Modal Perbaikan Cepat Data Cek Ulang */}
       {editing && (
         <div
           role="dialog"

@@ -76,6 +76,7 @@ export interface MasterDataState {
 
 export interface KeberangkatanRecord {
   id: string;
+  tanggal?: string;
   armadaNopol: string;
   trayekKode: string;
   shelterNama: string;
@@ -141,6 +142,7 @@ export type StatusSanksi = "Temuan Rekap" | "Sanksi Aktif" | "Sanksi Selesai";
 
 export interface PelanggaranRecord {
   id: string;
+  tanggal?: string;
   waktuCatat: string;
   armadaNopol: string;
   trayekKode: string;
@@ -156,6 +158,7 @@ export interface PelanggaranRecord {
 
 export interface ManagedUser extends SijakUser {
   aktif: boolean;
+  password?: string;
 }
 
 export interface ShiftPenggantiRecord {

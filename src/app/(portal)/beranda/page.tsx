@@ -25,6 +25,7 @@ import {
   BerandaBarChart,
   BerandaSegmentedGauge,
 } from "@/components/sijak/beranda-charts";
+import { MobileSummaryCard } from "@/components/sijak/mobile-summary-card";
 import { PortalKpiGrid } from "@/components/sijak/portal-kpi-grid";
 import {
   AnimatedMetricText,
@@ -35,17 +36,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   BERANDA_BY_ROLE,
+  type ChartBarPoint,
   type CompactDataRow,
   type RoleBerandaContent,
 } from "@/lib/beranda-data";
 import { ROLE_LABELS } from "@/lib/session";
 import {
+  computePunctualityStats,
   getDepartures,
   getManagedUsers,
   getMasterData,
   getShiftReplacements,
   getViolations,
   subscribeSijakStore,
+  timeStringToMinutes,
 } from "@/lib/sijak-store";
 import type {
   KeberangkatanRecord,
@@ -116,9 +120,9 @@ const MOBILE_QUICK_ACTIONS: Record<SijakRole, MobileQuickAction[]> = {
   ],
   administrator: [
     { href: "/lapangan/input", label: "Catat", icon: "input" },
-    { href: "/pemeriksaan", label: "Periksa", icon: "pemeriksaan" },
     { href: "/pemantauan", label: "Pantau", icon: "pemantauan" },
-    { href: "/admin", label: "Admin", icon: "admin" },
+    { href: "/laporan", label: "Laporan", icon: "laporan" },
+    { href: "/admin", label: "Kelola", icon: "admin" },
   ],
 };
 
@@ -156,6 +160,62 @@ function QuickActionIcon({
   }
 }
 
+const TODAY_SLOT_LABELS = ["06.00", "08.00", "10.00", "12.00", "14.00", "16.00", "18.00"];
+
+function buildLiveChartSeries(
+  departures: KeberangkatanRecord[],
+  baseToday: ChartBarPoint[],
+  baseWeek: ChartBarPoint[]
+): { today: ChartBarPoint[]; week: ChartBarPoint[] } {
+  if (departures.length === 0) {
+    return { today: baseToday, week: baseWeek };
+  }
+
+  const slotCounts = Array.from({ length: TODAY_SLOT_LABELS.length }, () => 0);
+  const slotPax = Array.from({ length: TODAY_SLOT_LABELS.length }, () => 0);
+
+  for (const rec of departures) {
+    const minutes = timeStringToMinutes(rec.jamAktual);
+    if (minutes === null) continue;
+    let slotIdx = 0;
+    if (minutes >= 1080) slotIdx = 6;
+    else if (minutes >= 960) slotIdx = 5;
+    else if (minutes >= 840) slotIdx = 4;
+    else if (minutes >= 720) slotIdx = 3;
+    else if (minutes >= 600) slotIdx = 2;
+    else if (minutes >= 480) slotIdx = 1;
+    slotCounts[slotIdx] += 1;
+    slotPax[slotIdx] += rec.jumlahPenumpang;
+  }
+
+  const peakCount = Math.max(...slotCounts, 1);
+  const slotTarget = Math.max(4, Math.ceil(peakCount * 1.25));
+
+  const today = TODAY_SLOT_LABELS.map((label, idx) => ({
+    label,
+    current: slotCounts[idx],
+    target: slotTarget,
+    secondaryLabel: "Penumpang",
+    secondaryValue: slotPax[idx].toLocaleString("id-ID"),
+  }));
+
+  const dayMap = [6, 0, 1, 2, 3, 4, 5];
+  const todayIdx = dayMap[new Date().getDay()] ?? 0;
+  const totalPax = departures.reduce((sum, d) => sum + d.jumlahPenumpang, 0);
+  const week = baseWeek.map((point, idx) =>
+    idx === todayIdx
+      ? {
+          ...point,
+          current: departures.length,
+          target: Math.max(point.target, departures.length),
+          secondaryValue: totalPax.toLocaleString("id-ID"),
+        }
+      : point
+  );
+
+  return { today, week };
+}
+
 function buildLiveBerandaContent(
   role: SijakRole,
   departures: KeberangkatanRecord[],
@@ -183,22 +243,13 @@ function buildLiveBerandaContent(
     (v) => v.statusSanksi === "Sanksi Aktif"
   ).length;
 
-  const withJeda = departures.filter((d) => d.jedaMenit !== null);
-  const tepatWaktuCount = withJeda.filter(
-    (d) => (d.jedaMenit ?? 99) <= 5
-  ).length;
-  const persenTepat =
-    withJeda.length > 0
-      ? Math.round((tepatWaktuCount / withJeda.length) * 100)
-      : 100;
-  const avgJeda =
-    withJeda.length > 0
-      ? (
-          withJeda.reduce((s, d) => s + (d.jedaMenit ?? 5), 0) / withJeda.length
-        )
-          .toFixed(1)
-          .replace(".", ",")
-      : "5,0";
+  const punctuality = computePunctualityStats(departures, master.trayek);
+  const tepatWaktuCount = punctuality.onTimeCount;
+  const persenTepat = punctuality.onTimePercent;
+  const avgJeda = punctuality.avgJedaText;
+  const measuredJedaCount = punctuality.measuredCount;
+  const { today: chartSeriesToday, week: chartSeriesWeek } =
+    buildLiveChartSeries(departures, base.chartSeriesToday, base.chartSeriesWeek);
 
   const liveRows: CompactDataRow[] = departures.slice(0, 5).map((d) => ({
     id: d.id,
@@ -214,6 +265,8 @@ function buildLiveBerandaContent(
     return {
       ...base,
       summaryLine: "Ringkasan pencatatan operasional hari berjalan",
+      chartSeriesToday,
+      chartSeriesWeek,
       rows: liveRows,
       gauge: {
         ...base.gauge,
@@ -247,7 +300,7 @@ function buildLiveBerandaContent(
           ...base.kpis[3],
           value: `${avgJeda}m`,
           delta: "Batas 5m",
-          compareLabel: `${tepatWaktuCount}/${withJeda.length} tepat jadwal`,
+          compareLabel: `${tepatWaktuCount}/${measuredJedaCount} tepat jadwal`,
         },
       ],
     };
@@ -260,6 +313,8 @@ function buildLiveBerandaContent(
     return {
       ...base,
       summaryLine: "Pantau catatan regu sebelum serah terima shift",
+      chartSeriesToday,
+      chartSeriesWeek,
       rows: liveRows,
       gauge: {
         ...base.gauge,
@@ -301,6 +356,8 @@ function buildLiveBerandaContent(
     return {
       ...base,
       summaryLine: "Verifikasi catatan shift dan siapkan laporan UPTAJ",
+      chartSeriesToday,
+      chartSeriesWeek,
       rows: liveRows,
       gauge: {
         ...base.gauge,
@@ -344,6 +401,8 @@ function buildLiveBerandaContent(
     return {
       ...base,
       summaryLine: "Pantau trafik terminal, disiplin rute, dan sanksi langsung",
+      chartSeriesToday,
+      chartSeriesWeek,
       rows: liveRows,
       gauge: {
         ...base.gauge,
@@ -391,6 +450,8 @@ function buildLiveBerandaContent(
   return {
     ...base,
     summaryLine: "Kelola akun petugas, data master, dan pengganti shift",
+    chartSeriesToday,
+    chartSeriesWeek,
     rows: liveRows,
     gauge: {
       ...base.gauge,
@@ -492,76 +553,42 @@ function BerandaContent({ user }: { user: SijakUser }) {
 
   return (
     <div className="space-y-3.5 sm:space-y-5 md:space-y-6">
-      {/* Tampilan Mobile: Kartu Hero Dua-Lapis Terpadu + Tray Aksi Cepat */}
-      <Reveal variant="drop" className="md:hidden">
-        <div className="overflow-hidden rounded-2xl border border-umb-navy/15 bg-surface shadow-[0_12px_30px_-14px_rgba(2,44,104,0.28)]">
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#022C68] via-[#03367D] to-[#0548A3] px-4.5 pt-4 pb-4.5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">
-            {/* Aksen lengkung geometris tipis (matte, tanpa glow blur) */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-14 -right-14 size-44 rounded-full border border-white/10"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-8 -right-8 size-32 rounded-full border border-white/10"
-            />
-
-            <div className="relative flex items-center justify-between gap-2 border-b border-white/10 pb-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-medium text-white/75">
-                  Halo, {firstName}
-                </p>
-                <p className="truncate text-sm font-bold tracking-tight text-white">
-                  {ROLE_LABELS[user.role]}
-                </p>
-              </div>
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white">
-                <span className="size-1.5 rounded-full bg-umb-cyan" />
-                {user.shift ? `Shift ${user.shift.split(" ")[1]}` : "Aktif"}
-              </span>
+      <MobileSummaryCard
+        variant="drop"
+        decorativeCircles
+        eyebrow={featuredKpi.label}
+        metric={featuredKpi.value}
+        compareLabel={featuredKpi.compareLabel}
+        gaugeLabel={content.gauge.centerLabel}
+        gaugePercent={content.gauge.percent}
+        headerTop={
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-white/75">
+                Halo, {firstName}
+              </p>
+              <p className="truncate text-sm font-bold tracking-tight text-white">
+                {ROLE_LABELS[user.role]}
+              </p>
             </div>
-
-            <div className="relative mt-3.5 flex items-end justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-medium text-white/75">
-                  {featuredKpi.label}
-                </p>
-                <div className="mt-1 flex flex-wrap items-baseline gap-2">
-                  <span className="text-[34px] leading-none font-extrabold tracking-tight tabular-nums">
-                    <AnimatedMetricText value={featuredKpi.value} />
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/12 px-2 py-0.5 text-[10px] font-bold text-[#BAE6FD]">
-                    {featuredKpi.deltaDirection === "up" && (
-                      <TrendingUp className="size-2.5" />
-                    )}
-                    {featuredKpi.deltaDirection === "down" && (
-                      <TrendingDown className="size-2.5" />
-                    )}
-                    {featuredKpi.delta}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-[11px] text-white/75">
-                  {featuredKpi.compareLabel}
-                </p>
-              </div>
-
-              <div className="min-w-[104px] shrink-0 rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2 text-right">
-                <p className="text-[10px] font-medium text-white/75">
-                  {content.gauge.centerLabel}
-                </p>
-                <p className="mt-0.5 text-lg font-extrabold tracking-tight text-white tabular-nums">
-                  {content.gauge.percent}%
-                </p>
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                  <div
-                    style={{ width: `${content.gauge.percent}%` }}
-                    className="h-full rounded-full bg-umb-cyan"
-                  />
-                </div>
-              </div>
-            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white">
+              <span className="size-1.5 rounded-full bg-umb-cyan" />
+              {user.shift ? `Shift ${user.shift.split(" ")[1]}` : "Aktif"}
+            </span>
           </div>
-
+        }
+        metricSuffix={
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/12 px-2 py-0.5 text-[10px] font-bold text-[#BAE6FD]">
+            {featuredKpi.deltaDirection === "up" && (
+              <TrendingUp className="size-2.5" />
+            )}
+            {featuredKpi.deltaDirection === "down" && (
+              <TrendingDown className="size-2.5" />
+            )}
+            {featuredKpi.delta}
+          </span>
+        }
+        footer={
           <div className="border-t border-line/60 bg-surface px-2.5 py-2.5">
             <div className="grid grid-cols-4 gap-1.5">
               {quickActions.map((act, idx) => (
@@ -587,10 +614,9 @@ function BerandaContent({ user }: { user: SijakUser }) {
               ))}
             </div>
           </div>
-        </div>
-      </Reveal>
+        }
+      />
 
-      {/* Metrik Sekunder Mobile: 1 kartu terpadu 3 kolom (bebas tumpukan kartu & minim teks) */}
       <section aria-label="Metrik ringkas mobile" className="md:hidden">
         <Reveal variant="pop" delay={20}>
           <Card className="border border-line bg-surface py-0 shadow-2xs ring-0">
@@ -621,7 +647,6 @@ function BerandaContent({ user }: { user: SijakUser }) {
         </Reveal>
       </section>
 
-      {/* Header & 4 Kartu KPI khusus Tablet/Desktop */}
       <Reveal variant="drop" className="hidden md:block">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -654,7 +679,6 @@ function BerandaContent({ user }: { user: SijakUser }) {
 
       <PortalKpiGrid items={content.kpis} />
 
-      {/* Grafik Batang + Segmented Gauge */}
       <section className="grid gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-7">
           <BerandaBarChart
@@ -672,7 +696,6 @@ function BerandaContent({ user }: { user: SijakUser }) {
         </div>
       </section>
 
-      {/* Daftar Catatan Terbaru: List Kartu di Mobile, Tabel di Desktop */}
       <Reveal delay={90}>
         <Card className="gap-3 border border-line bg-surface py-4 shadow-2xs ring-0 sm:py-5">
           <CardHeader className="flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
@@ -713,7 +736,6 @@ function BerandaContent({ user }: { user: SijakUser }) {
           </CardHeader>
 
           <CardContent className="px-4 sm:px-5">
-            {/* List Ringkas Mobile (garis pemisah tipis, bebas kotak ganda) */}
             <div className="divide-y divide-line md:hidden">
               {filteredRows.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
@@ -750,7 +772,6 @@ function BerandaContent({ user }: { user: SijakUser }) {
               )}
             </div>
 
-            {/* Tabel Desktop */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[540px] border-collapse text-left text-xs">
                 <thead>

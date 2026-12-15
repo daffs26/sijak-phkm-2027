@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  CheckCircle2,
   Download,
   FileSpreadsheet,
   History,
@@ -11,6 +10,7 @@ import {
   Send,
 } from "lucide-react";
 import { usePortalUser } from "@/components/sijak/app-shell";
+import { MobileSummaryCard } from "@/components/sijak/mobile-summary-card";
 import {
   AnimatedMetricText,
   Reveal,
@@ -23,14 +23,16 @@ import {
   DepartureStatusBadge,
   SanctionStatusBadge,
 } from "@/components/sijak/status-badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { StatusAlertBanner } from "@/components/sijak/status-alert-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ZONA_LABELS,
+  formatTanggalId,
   getDepartures,
   getMasterData,
+  getTodayIsoDate,
   getUptajSubmissions,
   getViolations,
 } from "@/lib/sijak-store";
@@ -96,10 +98,27 @@ function LaporanContent({ user }: { user: SijakUser }) {
     "Semua"
   );
   const [trayekFilter, setTrayekFilter] = useState<string>("Semua");
+  const [tanggalFilter, setTanggalFilter] = useState<string>("Semua");
+  const [visibleCount, setVisibleCount] = useState(20);
   const [mobileTab, setMobileTab] = useState<"armada" | "pelanggaran" | "arsip">(
     "armada"
   );
   const [exportMessage, setExportMessage] = useState<string | null>(null);
+
+  const todayIso = useMemo(() => getTodayIsoDate(), []);
+
+  const dateOptions: DropdownOption[] = useMemo(() => {
+    const uniqueDates = Array.from(
+      new Set(departures.map((rec) => rec.tanggal ?? todayIso))
+    ).sort((a, b) => b.localeCompare(a));
+    return [
+      { value: "Semua", label: "Semua Tanggal" },
+      ...uniqueDates.map((iso) => ({
+        value: iso,
+        label: iso === todayIso ? `Hari Ini (${formatTanggalId(iso)})` : formatTanggalId(iso),
+      })),
+    ];
+  }, [departures, todayIso]);
 
   const trayekOptions: DropdownOption[] = useMemo(
     () => [
@@ -119,9 +138,15 @@ function LaporanContent({ user }: { user: SijakUser }) {
       if (trayekFilter !== "Semua" && rec.trayekKode !== trayekFilter) {
         return false;
       }
+      if (
+        tanggalFilter !== "Semua" &&
+        (rec.tanggal ?? todayIso) !== tanggalFilter
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [departures, statusFilter, trayekFilter]);
+  }, [departures, statusFilter, trayekFilter, tanggalFilter, todayIso]);
 
   const totalArmada = filteredDepartures.length;
   const totalPenumpang = filteredDepartures.reduce(
@@ -157,7 +182,7 @@ function LaporanContent({ user }: { user: SijakUser }) {
 
     const rows = filteredDepartures.map((rec, index) => [
       index + 1,
-      todayLabel,
+      rec.tanggal ? formatTanggalId(rec.tanggal) : todayLabel,
       rec.jamAktual,
       rec.waktuServer,
       rec.armadaNopol,
@@ -202,73 +227,31 @@ function LaporanContent({ user }: { user: SijakUser }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-3.5 sm:space-y-5">
-      {/* Tampilan Mobile: Kartu Header Dua-Lapis (selaras Beranda & Pemantauan) + Tab Ringkas */}
-      <Reveal variant="drop" className="no-print md:hidden">
-        <div className="overflow-hidden rounded-2xl border border-umb-navy/15 bg-surface shadow-[0_10px_26px_-14px_rgba(2,44,104,0.25)]">
-          <div className="bg-gradient-to-br from-[#022C68] via-[#03367D] to-[#0548A3] px-4 py-3.5 text-white">
-            <div className="flex items-end justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-medium text-white/75">
-                  Rekap UPTAJ &middot; {shortDateLabel}
-                </p>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-3xl leading-none font-extrabold tracking-tight tabular-nums">
-                    <AnimatedMetricText value={String(totalArmada)} />
-                  </span>
-                  <span className="text-[11px] font-medium text-white/80">
-                    unit tercatat
-                  </span>
-                </div>
-              </div>
-
-              <div className="min-w-[104px] shrink-0 rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2 text-right">
-                <p className="text-[10px] font-medium text-white/75">
-                  Terkirim
-                </p>
-                <p className="mt-0.5 text-base font-extrabold text-white tabular-nums">
-                  {sentPercent}%
-                </p>
-                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                  <div
-                    style={{ width: `${sentPercent}%` }}
-                    className="h-full rounded-full bg-umb-cyan"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 divide-x divide-line bg-surface">
-            <div className="min-w-0 px-3 py-2.5">
-              <p className="truncate text-[11px] font-medium text-muted-foreground">
-                Penumpang
-              </p>
-              <p className="mt-0.5 text-base font-extrabold text-foreground tabular-nums">
-                <AnimatedMetricText value={String(totalPenumpang)} />
-              </p>
-            </div>
-            <div className="min-w-0 px-3 py-2.5">
-              <p className="truncate text-[11px] font-medium text-muted-foreground">
-                Terkirim
-              </p>
-              <p className="mt-0.5 text-base font-extrabold text-umb-navy tabular-nums">
-                <AnimatedMetricText value={String(totalTerkirim)} />
-              </p>
-            </div>
-            <div className="min-w-0 px-3 py-2.5">
-              <p className="truncate text-[11px] font-medium text-muted-foreground">
-                Sanksi Aktif
-              </p>
-              <p
-                className={`mt-0.5 text-base font-extrabold tabular-nums ${
-                  totalSanksiAktif > 0 ? "text-destructive" : "text-foreground"
-                }`}
-              >
-                <AnimatedMetricText value={String(totalSanksiAktif)} />
-              </p>
-            </div>
-          </div>
-
+      <MobileSummaryCard
+        variant="drop"
+        className="no-print md:hidden"
+        eyebrow={`Rekap UPTAJ · ${shortDateLabel}`}
+        metric={String(totalArmada)}
+        metricSuffix="unit tercatat"
+        gaugeLabel="Terkirim"
+        gaugePercent={sentPercent}
+        stats={[
+          {
+            label: "Penumpang",
+            value: String(totalPenumpang),
+          },
+          {
+            label: "Terkirim",
+            value: String(totalTerkirim),
+            tone: "navy",
+          },
+          {
+            label: "Sanksi Aktif",
+            value: String(totalSanksiAktif),
+            tone: totalSanksiAktif > 0 ? "destructive" : "default",
+          },
+        ]}
+        footer={
           <div className="grid grid-cols-2 gap-2 border-t border-line bg-background/60 p-2.5">
             <Button
               type="button"
@@ -289,19 +272,17 @@ function LaporanContent({ user }: { user: SijakUser }) {
               Cetak PDF
             </Button>
           </div>
-        </div>
-      </Reveal>
+        }
+      />
 
       {exportMessage && (
-        <Alert className="no-print rounded-2xl border-umb-navy/20 bg-accent/60 text-umb-navy">
-          <CheckCircle2 className="h-4 w-4 text-umb-navy" />
-          <AlertDescription className="font-medium">
-            {exportMessage}
-          </AlertDescription>
-        </Alert>
+        <StatusAlertBanner
+          tone="success"
+          message={exportMessage}
+          className="no-print"
+        />
       )}
 
-      {/* Navigasi Tab Mobile + Filter Ringkas */}
       <div className="space-y-3 no-print md:hidden">
         <div className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-surface p-1">
           <button
@@ -340,26 +321,38 @@ function LaporanContent({ user }: { user: SijakUser }) {
         </div>
 
         {mobileTab === "armada" && (
-          <div className="grid grid-cols-2 gap-2">
-            <SijakDropdown
-              size="sm"
-              value={statusFilter}
-              onChange={(val) =>
-                setStatusFilter(val as "Semua" | DepartureStatus)
-              }
-              options={STATUS_OPTIONS}
-              placeholder="Status"
-              ariaLabel="Filter status laporan"
-            />
-            <SijakDropdown
-              size="sm"
-              align="right"
-              value={trayekFilter}
-              onChange={setTrayekFilter}
-              options={trayekOptions}
-              placeholder="Rute"
-              ariaLabel="Filter rute laporan"
-            />
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <SijakDropdown
+                size="sm"
+                value={statusFilter}
+                onChange={(val) =>
+                  setStatusFilter(val as "Semua" | DepartureStatus)
+                }
+                options={STATUS_OPTIONS}
+                placeholder="Status"
+                ariaLabel="Filter status laporan"
+              />
+              <SijakDropdown
+                size="sm"
+                align="right"
+                value={trayekFilter}
+                onChange={setTrayekFilter}
+                options={trayekOptions}
+                placeholder="Rute"
+                ariaLabel="Filter rute laporan"
+              />
+            </div>
+            {dateOptions.length > 2 && (
+              <SijakDropdown
+                size="sm"
+                value={tanggalFilter}
+                onChange={setTanggalFilter}
+                options={dateOptions}
+                placeholder="Semua Tanggal"
+                ariaLabel="Filter tanggal laporan"
+              />
+            )}
           </div>
         )}
 
@@ -371,31 +364,46 @@ function LaporanContent({ user }: { user: SijakUser }) {
                   Tidak ada data pada filter ini.
                 </p>
               ) : (
-                <div className="divide-y divide-line">
-                  {filteredDepartures.map((rec) => (
-                    <div key={rec.id} className="py-3 first:pt-0 last:pb-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <span className="truncate text-xs font-bold text-foreground tabular-nums">
-                            {rec.armadaNopol}
+                <>
+                  <div className="divide-y divide-line">
+                    {filteredDepartures.slice(0, visibleCount).map((rec) => (
+                      <div key={rec.id} className="py-3 first:pt-0 last:pb-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <span className="truncate text-xs font-bold text-foreground tabular-nums">
+                              {rec.armadaNopol}
+                            </span>
+                            <span className="shrink-0 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-bold text-umb-navy">
+                              {rec.trayekKode}
+                            </span>
+                          </div>
+                          <DepartureStatusBadge status={rec.status} />
+                        </div>
+                        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                          <span className="truncate">
+                            {rec.shelterNama} &middot; {rec.jamAktual}
                           </span>
-                          <span className="shrink-0 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-bold text-umb-navy">
-                            {rec.trayekKode}
+                          <span className="shrink-0 font-bold text-foreground tabular-nums">
+                            {rec.jumlahPenumpang} org
                           </span>
                         </div>
-                        <DepartureStatusBadge status={rec.status} />
                       </div>
-                      <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                        <span className="truncate">
-                          {rec.shelterNama} &middot; {rec.jamAktual}
-                        </span>
-                        <span className="shrink-0 font-bold text-foreground tabular-nums">
-                          {rec.jumlahPenumpang} org
-                        </span>
-                      </div>
+                    ))}
+                  </div>
+                  {filteredDepartures.length > visibleCount && (
+                    <div className="mt-3 text-center">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setVisibleCount((prev) => prev + 20)}
+                        className="h-9 rounded-full border-line bg-surface px-4 text-xs font-semibold text-umb-navy hover:bg-accent"
+                      >
+                        Muat {filteredDepartures.length - visibleCount} data
+                        lagi
+                      </Button>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </>
               ))}
 
             {mobileTab === "pelanggaran" &&
@@ -479,7 +487,6 @@ function LaporanContent({ user }: { user: SijakUser }) {
         </Card>
       </div>
 
-      {/* Toolbar Desktop (Tablet/Desktop) */}
       <Reveal
         variant="drop"
         delay={0}
@@ -487,7 +494,7 @@ function LaporanContent({ user }: { user: SijakUser }) {
       >
         <Card className="rounded-2xl border-line bg-surface shadow-2xs">
           <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="grid flex-1 gap-2.5 sm:grid-cols-2 lg:max-w-md">
+            <div className="grid flex-1 gap-2.5 sm:grid-cols-3 lg:max-w-xl">
               <SijakDropdown
                 size="sm"
                 value={statusFilter}
@@ -505,6 +512,14 @@ function LaporanContent({ user }: { user: SijakUser }) {
                 options={trayekOptions}
                 placeholder="Filter rute"
                 ariaLabel="Filter rute laporan"
+              />
+              <SijakDropdown
+                size="sm"
+                value={tanggalFilter}
+                onChange={setTanggalFilter}
+                options={dateOptions}
+                placeholder="Semua Tanggal"
+                ariaLabel="Filter tanggal laporan"
               />
             </div>
 
@@ -544,7 +559,6 @@ function LaporanContent({ user }: { user: SijakUser }) {
         </Card>
       </Reveal>
 
-      {/* Lembar Laporan Resmi UPTAJ (Desktop & Print PDF) */}
       <Reveal variant="rise" delay={60} className="hidden md:block print:block">
         <Card className="rounded-2xl border-line bg-surface shadow-none print:border-none print:shadow-none">
           <CardHeader className="border-b border-line pb-5">
@@ -621,7 +635,6 @@ function LaporanContent({ user }: { user: SijakUser }) {
                 </div>
               ) : (
                 <>
-                  {/* Tampilan List Ringkas Mobile (sembunyikan saat cetak PDF) */}
                   <div className="divide-y divide-line md:hidden print:hidden">
                     {filteredDepartures.map((rec, idx) => (
                       <div key={rec.id} className="py-2.5 first:pt-0 last:pb-0">
@@ -651,7 +664,6 @@ function LaporanContent({ user }: { user: SijakUser }) {
                     ))}
                   </div>
 
-                  {/* Tabel Resmi UPTAJ (Desktop & Print PDF) */}
                   <div className="hidden overflow-x-auto rounded-xl border border-line md:block print:block">
                     <table className="w-full min-w-[680px] border-collapse text-left text-xs">
                       <thead>
@@ -668,7 +680,14 @@ function LaporanContent({ user }: { user: SijakUser }) {
                       </thead>
                       <tbody className="divide-y divide-line">
                         {filteredDepartures.map((rec, idx) => (
-                          <tr key={rec.id} className="hover:bg-background/60">
+                          <tr
+                            key={rec.id}
+                            className={`hover:bg-background/60 ${
+                              idx >= visibleCount
+                                ? "hidden print:table-row"
+                                : ""
+                            }`}
+                          >
                             <td className="px-3.5 py-3 tabular-nums text-muted-foreground">
                               {idx + 1}
                             </td>
@@ -707,6 +726,19 @@ function LaporanContent({ user }: { user: SijakUser }) {
                         ))}
                       </tbody>
                     </table>
+                    {filteredDepartures.length > visibleCount && (
+                      <div className="no-print border-t border-line bg-background/40 px-4 py-3 text-center">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setVisibleCount((prev) => prev + 20)}
+                          className="h-9 rounded-full border-line bg-surface px-4 text-xs font-semibold text-umb-navy hover:bg-accent"
+                        >
+                          Muat {filteredDepartures.length - visibleCount} baris
+                          lagi
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </>
               )}

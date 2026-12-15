@@ -14,8 +14,8 @@ export interface NavItemConfig {
   href: AppRoute;
   label: string;
   shortLabel: string;
+  hint: string;
   icon: NavIconKey;
-  badgeCount?: number;
   roles: SijakRole[];
 }
 
@@ -91,6 +91,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/beranda",
     label: "Beranda",
     shortLabel: "Beranda",
+    hint: "Ringkasan operasional hari ini",
     icon: "beranda",
     roles: [
       "petugas_lapangan",
@@ -104,6 +105,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/lapangan/input",
     label: "Catat Keberangkatan",
     shortLabel: "Catat",
+    hint: "Input bus, jam, dan penumpang",
     icon: "input",
     roles: ["petugas_lapangan", "danru", "administrator"],
   },
@@ -111,22 +113,23 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/data-harian",
     label: "Data Harian",
     shortLabel: "Data",
+    hint: "Lihat catatan dan serah shift",
     icon: "data-harian",
-    badgeCount: 2,
     roles: ["petugas_lapangan", "danru", "administrator"],
   },
   {
     href: "/pemeriksaan",
     label: "Pemeriksaan Staf",
     shortLabel: "Periksa",
+    hint: "Periksa data sebelum dikirim",
     icon: "pemeriksaan",
-    badgeCount: 4,
     roles: ["staf_terminal", "administrator"],
   },
   {
     href: "/pemantauan",
     label: "Pemantauan",
     shortLabel: "Pantau",
+    hint: "Pantau rute dan kepadatan shelter",
     icon: "pemantauan",
     roles: ["pengawas_pimpinan", "administrator"],
   },
@@ -134,21 +137,23 @@ export const NAV_ITEMS: NavItemConfig[] = [
     href: "/pelanggaran",
     label: "Pelanggaran",
     shortLabel: "Pelanggaran",
+    hint: "Catat temuan dan sanksi bus",
     icon: "pelanggaran",
-    badgeCount: 2,
     roles: ["pengawas_pimpinan", "administrator"],
   },
   {
     href: "/laporan",
     label: "Laporan UPTAJ",
     shortLabel: "Laporan",
+    hint: "Unduh arsip CSV dan cetak PDF",
     icon: "laporan",
     roles: ["staf_terminal", "pengawas_pimpinan", "administrator"],
   },
   {
     href: "/admin",
-    label: "Kelola Admin",
-    shortLabel: "Admin",
+    label: "Pengaturan Admin",
+    shortLabel: "Kelola",
+    hint: "Atur petugas, bus, rute, dan shift",
     icon: "admin",
     roles: ["administrator"],
   },

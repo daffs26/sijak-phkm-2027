@@ -7,7 +7,6 @@ import {
   AlertCircle,
   ArrowRight,
   Check,
-  CheckCircle2,
   History,
   RotateCcw,
   Send,
@@ -18,8 +17,8 @@ import {
   AnimatedMetricText,
   Reveal,
 } from "@/components/sijak/motion-primitives";
+import { StatusAlertBanner } from "@/components/sijak/status-alert-banner";
 import { DepartureStatusBadge } from "@/components/sijak/status-badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -196,25 +195,23 @@ function PemeriksaanContent({
       </Reveal>
 
       {notice && (
-        <Alert className="animate-in fade-in slide-in-from-top-1 border-umb-cyan/40 bg-accent/60 text-foreground duration-200">
-          <CheckCircle2 className="size-4 text-umb-navy" />
-          <AlertTitle className="font-semibold">{notice.title}</AlertTitle>
-          <AlertDescription className="space-y-1.5">
-            <p>{notice.message}</p>
-            {notice.showReportLink && (
-              <Link
-                href="/laporan"
-                className="inline-flex items-center gap-1 text-xs font-bold text-umb-navy hover:underline"
-              >
-                <span>Lihat & Ekspor Format UPTAJ</span>
-                <ArrowRight className="size-3.5" />
-              </Link>
-            )}
-          </AlertDescription>
-        </Alert>
+        <StatusAlertBanner
+          tone="success"
+          title={notice.title}
+          message={notice.message}
+        >
+          {notice.showReportLink && (
+            <Link
+              href="/laporan"
+              className="inline-flex items-center gap-1 text-xs font-bold text-umb-navy hover:underline"
+            >
+              <span>Lihat & Ekspor Format UPTAJ</span>
+              <ArrowRight className="size-3.5" />
+            </Link>
+          )}
+        </StatusAlertBanner>
       )}
 
-      {/* Ringkasan Antrean + Panel Kirim UPTAJ */}
       <Reveal delay={30}>
         <div className="grid gap-4 lg:grid-cols-12">
           <Card className="min-w-0 border border-line bg-surface py-3.5 shadow-2xs ring-0 lg:col-span-5">
@@ -275,7 +272,6 @@ function PemeriksaanContent({
         </div>
       </Reveal>
 
-      {/* Antrean Pemeriksaan + Log Status */}
       <div className="grid gap-5 lg:grid-cols-12">
         <Reveal delay={60} className="min-w-0 lg:col-span-8">
           <Card className="gap-4 border border-line bg-surface py-5 shadow-xs ring-0">
@@ -392,7 +388,6 @@ function PemeriksaanContent({
           </Card>
         </Reveal>
 
-        {/* Log Riwayat Status */}
         <Reveal delay={90} className="min-w-0 lg:col-span-4">
           <Card className="gap-3 border border-line bg-surface py-5 shadow-xs ring-0">
             <CardHeader className="flex flex-row items-center gap-2 px-5">
@@ -428,7 +423,6 @@ function PemeriksaanContent({
         </Reveal>
       </div>
 
-      {/* Modal Kembalikan Data / Notif Belum Lengkap */}
       {rejectTarget && (
         <div
           role="dialog"

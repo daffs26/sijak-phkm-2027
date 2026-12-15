@@ -1,4 +1,16 @@
-import { DEMO_ACCOUNTS } from "@/lib/session";
+import {
+  MASTER_ARMADA,
+  MASTER_SHELTER,
+  MASTER_TRAYEK,
+  SEED_DEPARTURES,
+  SEED_LOGS,
+  SEED_REPLACEMENTS,
+  SEED_UPTAJ,
+  SEED_USERS,
+  SEED_VIOLATIONS,
+  STANDARD_JAKLINGKO_CAPACITY,
+  ZONA_LABELS,
+} from "@/lib/sijak-seed";
 import type {
   KeberangkatanInput,
   KeberangkatanRecord,
@@ -16,6 +28,14 @@ import type {
   ZonaJalur,
 } from "@/types/sijak";
 
+export {
+  MASTER_ARMADA,
+  MASTER_SHELTER,
+  MASTER_TRAYEK,
+  STANDARD_JAKLINGKO_CAPACITY,
+  ZONA_LABELS,
+};
+
 const DEPARTURES_KEY = "sijak_departures_v2";
 const LOGS_KEY = "sijak_status_logs_v1";
 const UPTAJ_KEY = "sijak_uptaj_submissions_v1";
@@ -23,278 +43,7 @@ const VIOLATIONS_KEY = "sijak_violations_v1";
 const USERS_KEY = "sijak_managed_users_v1";
 const MASTER_KEY = "sijak_master_data_v1";
 const REPLACEMENTS_KEY = "sijak_shift_replacements_v1";
-
-export const STANDARD_JAKLINGKO_CAPACITY = 9;
-
-export const ZONA_LABELS: Record<ZonaJalur, string> = {
-  jalur_khusus: "Jalur Khusus Terminal",
-  jalur_umum: "Jalur Umum",
-};
-
-export const MASTER_TRAYEK: MasterTrayek[] = [
-  { kode: "JAK-17", rute: "Terminal Senen - Terminal Pulogadung", targetJedaMenit: 5 },
-  {
-    kode: "JAK-24",
-    rute: "Terminal Senen - Terminal Pulogadung via Kelapa Gading",
-    targetJedaMenit: 5,
-  },
-  { kode: "JAK-33", rute: "Terminal Pulogadung - Kota via JIExpo", targetJedaMenit: 5 },
-  { kode: "JAK-41", rute: "Kampung Melayu - Terminal Pulogadung", targetJedaMenit: 5 },
-  {
-    kode: "JAK-61",
-    rute: "Terminal Pulogadung - Cempaka Putih via Kelapa Gading",
-    targetJedaMenit: 5,
-  },
-  { kode: "JAK-99", rute: "Terminal Pulogadung - Lampiri", targetJedaMenit: 5 },
-  { kode: "JAK-112", rute: "Terminal Tanah Merah - Pulogadung", targetJedaMenit: 5 },
-];
-
-export const MASTER_ARMADA: MasterArmada[] = [
-  {
-    nopol: "B 1420 JKL",
-    operator: "KWK Jaklingko",
-    defaultTrayek: "JAK-24",
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-  },
-  {
-    nopol: "B 1892 JKL",
-    operator: "KWK Jaklingko",
-    defaultTrayek: "JAK-41",
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-  },
-  {
-    nopol: "B 1104 JKL",
-    operator: "Mikrolet Mitra",
-    defaultTrayek: "JAK-33",
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-  },
-  {
-    nopol: "B 1655 JKL",
-    operator: "Transjakarta Mitra",
-    defaultTrayek: "JAK-17",
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-  },
-  {
-    nopol: "B 1938 JKL",
-    operator: "KWK Jaklingko",
-    defaultTrayek: "JAK-61",
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-  },
-  {
-    nopol: "B 1548 JKL",
-    operator: "KWK Jaklingko",
-    defaultTrayek: "JAK-99",
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-  },
-  {
-    nopol: "B 1781 JKL",
-    operator: "Mikrolet Mitra",
-    defaultTrayek: "JAK-112",
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-  },
-  {
-    nopol: "B 1274 JKL",
-    operator: "Mikrolet Mitra",
-    defaultTrayek: "JAK-24",
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-  },
-];
-
-export const MASTER_SHELTER: MasterShelter[] = [
-  { nama: "Shelter Timur 1", defaultZona: "jalur_khusus" },
-  { nama: "Shelter Timur 2", defaultZona: "jalur_khusus" },
-  { nama: "Shelter Utama", defaultZona: "jalur_khusus" },
-  { nama: "Shelter Barat 1", defaultZona: "jalur_umum" },
-  { nama: "Shelter Barat 2", defaultZona: "jalur_umum" },
-];
-
-const SEED_DEPARTURES: KeberangkatanRecord[] = [
-  {
-    id: "dep-seed-6",
-    armadaNopol: "B 1548 JKL",
-    trayekKode: "JAK-99",
-    shelterNama: "Shelter Timur 1",
-    zona: "jalur_khusus",
-    jamAktual: "08:32",
-    waktuServer: "08:32:14 WIB",
-    jumlahPenumpang: 8,
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-    jedaMenit: 5,
-    status: "Siap Diperiksa",
-    validationFlags: [],
-    dicatatOleh: "Budi Santoso",
-    shiftLabel: "Shift Pagi",
-  },
-  {
-    id: "dep-seed-5",
-    armadaNopol: "B 1781 JKL",
-    trayekKode: "JAK-112",
-    shelterNama: "Shelter Barat 1",
-    zona: "jalur_umum",
-    jamAktual: "08:27",
-    waktuServer: "08:27:05 WIB",
-    jumlahPenumpang: 7,
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-    jedaMenit: 6,
-    status: "Siap Diperiksa",
-    validationFlags: [],
-    dicatatOleh: "Budi Santoso",
-    shiftLabel: "Shift Pagi",
-  },
-  {
-    id: "dep-seed-4",
-    armadaNopol: "B 1655 JKL",
-    trayekKode: "JAK-17",
-    shelterNama: "Shelter Utama",
-    zona: "jalur_khusus",
-    jamAktual: "08:21",
-    waktuServer: "08:21:09 WIB",
-    jumlahPenumpang: 9,
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-    jedaMenit: 5,
-    status: "Dicatat",
-    validationFlags: [],
-    dicatatOleh: "Budi Santoso",
-    shiftLabel: "Shift Pagi",
-  },
-  {
-    id: "dep-seed-3",
-    armadaNopol: "B 1104 JKL",
-    trayekKode: "JAK-33",
-    shelterNama: "Shelter Timur 2",
-    zona: "jalur_khusus",
-    jamAktual: "08:16",
-    waktuServer: "08:16:34 WIB",
-    jumlahPenumpang: 8,
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-    jedaMenit: 5,
-    status: "Diperiksa",
-    validationFlags: [],
-    dicatatOleh: "Budi Santoso",
-    shiftLabel: "Shift Pagi",
-  },
-  {
-    id: "dep-seed-2",
-    armadaNopol: "B 1892 JKL",
-    trayekKode: "JAK-41",
-    shelterNama: "Shelter Barat 2",
-    zona: "jalur_umum",
-    jamAktual: "08:11",
-    waktuServer: "08:11:18 WIB",
-    jumlahPenumpang: 12,
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-    jedaMenit: 6,
-    status: "Cek Ulang",
-    validationFlags: ["selisih"],
-    catatanValidasi: "Penumpang melebihi batas wajar 7-9 kursi per unit.",
-    dicatatOleh: "Budi Santoso",
-    shiftLabel: "Shift Pagi",
-  },
-  {
-    id: "dep-seed-1",
-    armadaNopol: "B 1420 JKL",
-    trayekKode: "JAK-24",
-    shelterNama: "Shelter Timur 1",
-    zona: "jalur_khusus",
-    jamAktual: "08:05",
-    waktuServer: "08:05:42 WIB",
-    jumlahPenumpang: 7,
-    kapasitasKursi: STANDARD_JAKLINGKO_CAPACITY,
-    jedaMenit: 5,
-    status: "Terkirim",
-    validationFlags: [],
-    dicatatOleh: "Budi Santoso",
-    shiftLabel: "Shift Pagi",
-  },
-];
-
-const SEED_LOGS: StatusLogEntry[] = [
-  {
-    id: "log-3",
-    waktu: "08:35 WIB",
-    pelaku: "Hendra Wijaya",
-    peran: "Danru",
-    aksi: "Serah Terima Shift",
-    detail: "2 catatan regu pagi diteruskan ke Staf Terminal (Siap Diperiksa).",
-  },
-  {
-    id: "log-2",
-    waktu: "08:20 WIB",
-    pelaku: "Restu Amalia",
-    peran: "Staf Terminal",
-    aksi: "Pemeriksaan Selesai",
-    detail: "B 1104 JKL (JAK-33) lolos verifikasi dan berstatus Diperiksa.",
-  },
-  {
-    id: "log-1",
-    waktu: "08:10 WIB",
-    pelaku: "Restu Amalia",
-    peran: "Staf Terminal",
-    aksi: "Kirim ke UPTAJ",
-    detail: "Rekap awal pagi (1 armada, 7 penumpang) terkirim ke Dishub & UPTAJ.",
-  },
-];
-
-const SEED_UPTAJ: UptajSubmission[] = [
-  {
-    id: "uptaj-1",
-    tanggal: "Hari ini",
-    waktuKirim: "08:10 WIB",
-    pengirim: "Restu Amalia",
-    jumlahArmada: 1,
-    totalPenumpang: 7,
-    catatan: "Kiriman rekap sesi awal pagi format UPTAJ.",
-  },
-];
-
-const SEED_VIOLATIONS: PelanggaranRecord[] = [
-  {
-    id: "vio-2",
-    waktuCatat: "08:25 WIB",
-    armadaNopol: "B 1104 JKL",
-    trayekKode: "JAK-33",
-    zona: "jalur_khusus",
-    kategori: "Menunda keberangkatan (> 5 menit)",
-    kodeSigap: "SGP-2026-041",
-    uraian: "Armada menunggu di luar antrean jalur khusus selama 12 menit.",
-    penetapanSanksi: true,
-    lamaHariSanksi: 2,
-    statusSanksi: "Sanksi Aktif",
-    dicatatOleh: "Aceng Suryana",
-  },
-  {
-    id: "vio-1",
-    waktuCatat: "07:40 WIB",
-    armadaNopol: "B 1892 JKL",
-    trayekKode: "JAK-41",
-    zona: "jalur_umum",
-    kategori: "Menyimpang jalur umum atau khusus",
-    kodeSigap: "SGP-2026-039",
-    uraian: "Menurunkan penumpang di jalur umum bukan di kantong shelter.",
-    penetapanSanksi: false,
-    lamaHariSanksi: 0,
-    statusSanksi: "Temuan Rekap",
-    dicatatOleh: "Aceng Suryana",
-  },
-];
-
-const SEED_USERS: ManagedUser[] = DEMO_ACCOUNTS.map((acc) => ({
-  ...acc,
-  aktif: true,
-}));
-
-const SEED_REPLACEMENTS: ShiftPenggantiRecord[] = [
-  {
-    id: "rep-1",
-    tanggal: "Hari ini",
-    shift: "Shift Siang (14.00 - 22.00)",
-    petugasAsli: "Rizky Pratama",
-    alasan: "Cuti",
-    petugasPengganti: "Budi Santoso",
-    posShelter: "Shelter Timur 2",
-    status: "Aktif",
-  },
-];
+const STORE_CHANGE_EVENT = "sijak-store-change";
 
 const memoryCache = new Map<string, unknown>();
 let storeListenerBound = false;
@@ -317,9 +66,63 @@ function ensureStoreSync(): void {
 
 function nowTimeWib(): string {
   const now = new Date();
-  return `${String(now.getHours()).padStart(2, "0")}:${String(
-    now.getMinutes()
-  ).padStart(2, "0")} WIB`;
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm} WIB`;
+}
+
+export function getTodayIsoDate(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function formatTanggalId(isoDate?: string): string {
+  if (!isoDate) return "Hari ini";
+  const parsed = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(parsed);
+}
+
+export function computePunctualityStats(
+  departures: KeberangkatanRecord[],
+  trayekList: MasterTrayek[]
+): {
+  measuredCount: number;
+  onTimeCount: number;
+  onTimePercent: number;
+  avgJedaNumber: number | null;
+  avgJedaText: string;
+} {
+  const targetByTrayek = new Map<string, number>(
+    trayekList.map((t) => [t.kode, t.targetJedaMenit])
+  );
+  const withJeda = departures.filter((d) => d.jedaMenit !== null);
+  const onTimeCount = withJeda.filter(
+    (d) => (d.jedaMenit ?? 99) <= (targetByTrayek.get(d.trayekKode) ?? 5)
+  ).length;
+  const onTimePercent =
+    withJeda.length > 0 ? Math.round((onTimeCount / withJeda.length) * 100) : 100;
+  const avgJedaNumber =
+    withJeda.length > 0
+      ? withJeda.reduce((sum, d) => sum + (d.jedaMenit ?? 0), 0) / withJeda.length
+      : null;
+  const avgJedaText =
+    avgJedaNumber !== null ? avgJedaNumber.toFixed(1).replace(".", ",") : "-";
+
+  return {
+    measuredCount: withJeda.length,
+    onTimeCount,
+    onTimePercent,
+    avgJedaNumber,
+    avgJedaText,
+  };
 }
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -328,12 +131,14 @@ function readStorage<T>(key: string, fallback: T): T {
   if (memoryCache.has(key)) {
     return memoryCache.get(key) as T;
   }
+
   const raw = window.localStorage.getItem(key);
   if (!raw) {
     window.localStorage.setItem(key, JSON.stringify(fallback));
     memoryCache.set(key, fallback);
     return fallback;
   }
+
   try {
     const parsed = JSON.parse(raw) as T;
     memoryCache.set(key, parsed);
@@ -349,17 +154,54 @@ function writeStorage<T>(key: string, data: T): void {
   memoryCache.set(key, data);
   if (!isBrowser()) return;
   window.localStorage.setItem(key, JSON.stringify(data));
-  window.dispatchEvent(new Event("sijak-store-change"));
+  window.dispatchEvent(new Event(STORE_CHANGE_EVENT));
+}
+
+function prependRecord<T>(
+  key: string,
+  fallback: T[],
+  item: T,
+  limit?: number
+): T[] {
+  const list = [item, ...readStorage<T[]>(key, fallback)];
+  const updated = typeof limit === "number" ? list.slice(0, limit) : list;
+  writeStorage(key, updated);
+  return updated;
+}
+
+function mapRecordById<T extends { id: string }>(
+  key: string,
+  fallback: T[],
+  id: string,
+  updater: (item: T) => T
+): T[] {
+  const existing = readStorage<T[]>(key, fallback);
+  const updated = existing.map((item) => (item.id === id ? updater(item) : item));
+  writeStorage(key, updated);
+  return updated;
+}
+
+function updateMasterField<K extends keyof MasterDataState>(
+  field: K,
+  item: MasterDataState[K][number]
+): MasterDataState {
+  const current = getMasterData();
+  const next: MasterDataState = {
+    ...current,
+    [field]: [item, ...current[field]],
+  };
+  writeStorage(MASTER_KEY, next);
+  return next;
 }
 
 export function subscribeSijakStore(callback: () => void): () => void {
   if (!isBrowser()) return () => {};
-  const handleStorage = () => callback();
-  window.addEventListener("sijak-store-change", handleStorage);
-  window.addEventListener("storage", handleStorage);
+  const onStoreUpdate = () => callback();
+  window.addEventListener(STORE_CHANGE_EVENT, onStoreUpdate);
+  window.addEventListener("storage", onStoreUpdate);
   return () => {
-    window.removeEventListener("sijak-store-change", handleStorage);
-    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener(STORE_CHANGE_EVENT, onStoreUpdate);
+    window.removeEventListener("storage", onStoreUpdate);
   };
 }
 
@@ -368,17 +210,14 @@ export function timeStringToMinutes(timeStr: string): number | null {
   if (parts.length !== 2) return null;
   const hours = Number(parts[0]);
   const minutes = Number(parts[1]);
-  if (
-    Number.isNaN(hours) ||
-    Number.isNaN(minutes) ||
-    hours < 0 ||
-    hours > 23 ||
-    minutes < 0 ||
-    minutes > 59
-  ) {
-    return null;
-  }
-  return hours * 60 + minutes;
+  const validRange =
+    !Number.isNaN(hours) &&
+    !Number.isNaN(minutes) &&
+    hours >= 0 &&
+    hours <= 23 &&
+    minutes >= 0 &&
+    minutes <= 59;
+  return validRange ? hours * 60 + minutes : null;
 }
 
 export function getMasterData(): MasterDataState {
@@ -390,30 +229,81 @@ export function getMasterData(): MasterDataState {
 }
 
 export function addMasterArmada(item: MasterArmada): MasterDataState {
-  const current = getMasterData();
-  const next: MasterDataState = {
-    ...current,
-    armada: [item, ...current.armada],
-  };
-  writeStorage(MASTER_KEY, next);
-  return next;
+  return updateMasterField("armada", item);
 }
 
 export function addMasterShelter(item: MasterShelter): MasterDataState {
+  return updateMasterField("shelter", item);
+}
+
+export function addMasterTrayek(item: MasterTrayek): MasterDataState {
+  return updateMasterField("trayek", item);
+}
+
+export function updateMasterArmada(
+  prevNopol: string,
+  nextItem: MasterArmada
+): MasterDataState {
   const current = getMasterData();
   const next: MasterDataState = {
     ...current,
-    shelter: [item, ...current.shelter],
+    armada: current.armada.map((a) => (a.nopol === prevNopol ? nextItem : a)),
   };
   writeStorage(MASTER_KEY, next);
   return next;
 }
 
-export function addMasterTrayek(item: MasterTrayek): MasterDataState {
+export function deleteMasterArmada(nopol: string): MasterDataState {
   const current = getMasterData();
   const next: MasterDataState = {
     ...current,
-    trayek: [item, ...current.trayek],
+    armada: current.armada.filter((a) => a.nopol !== nopol),
+  };
+  writeStorage(MASTER_KEY, next);
+  return next;
+}
+
+export function updateMasterTrayek(
+  prevKode: string,
+  nextItem: MasterTrayek
+): MasterDataState {
+  const current = getMasterData();
+  const next: MasterDataState = {
+    ...current,
+    trayek: current.trayek.map((t) => (t.kode === prevKode ? nextItem : t)),
+  };
+  writeStorage(MASTER_KEY, next);
+  return next;
+}
+
+export function deleteMasterTrayek(kode: string): MasterDataState {
+  const current = getMasterData();
+  const next: MasterDataState = {
+    ...current,
+    trayek: current.trayek.filter((t) => t.kode !== kode),
+  };
+  writeStorage(MASTER_KEY, next);
+  return next;
+}
+
+export function updateMasterShelter(
+  prevNama: string,
+  nextItem: MasterShelter
+): MasterDataState {
+  const current = getMasterData();
+  const next: MasterDataState = {
+    ...current,
+    shelter: current.shelter.map((s) => (s.nama === prevNama ? nextItem : s)),
+  };
+  writeStorage(MASTER_KEY, next);
+  return next;
+}
+
+export function deleteMasterShelter(nama: string): MasterDataState {
+  const current = getMasterData();
+  const next: MasterDataState = {
+    ...current,
+    shelter: current.shelter.filter((s) => s.nama !== nama),
   };
   writeStorage(MASTER_KEY, next);
   return next;
@@ -429,18 +319,19 @@ export function appendStatusLog(
   aksi: string,
   detail: string
 ): StatusLogEntry[] {
-  const logs = getStatusLogs();
-  const entry: StatusLogEntry = {
-    id: `log-${Date.now()}`,
-    waktu: nowTimeWib(),
-    pelaku,
-    peran,
-    aksi,
-    detail,
-  };
-  const updated = [entry, ...logs].slice(0, 30);
-  writeStorage(LOGS_KEY, updated);
-  return updated;
+  return prependRecord<StatusLogEntry>(
+    LOGS_KEY,
+    SEED_LOGS,
+    {
+      id: `log-${Date.now()}`,
+      waktu: nowTimeWib(),
+      pelaku,
+      peran,
+      aksi,
+      detail,
+    },
+    30
+  );
 }
 
 export function getUptajSubmissions(): UptajSubmission[] {
@@ -460,11 +351,9 @@ export function computeJedaMenit(
   const targetMinutes = timeStringToMinutes(jamAktual);
   if (targetMinutes === null) return null;
 
-  const sameTrayek = records.filter((r) => r.trayekKode === trayekKode);
-  if (sameTrayek.length === 0) return null;
-
   let closestDiff: number | null = null;
-  for (const rec of sameTrayek) {
+  for (const rec of records) {
+    if (rec.trayekKode !== trayekKode) continue;
     const recMinutes = timeStringToMinutes(rec.jamAktual);
     if (recMinutes === null) continue;
     const diff = targetMinutes - recMinutes;
@@ -475,6 +364,20 @@ export function computeJedaMenit(
   return closestDiff;
 }
 
+function findDuplicateDeparture(
+  armadaNopol: string,
+  inputMinutes: number,
+  records: KeberangkatanRecord[],
+  excludeId?: string
+): KeberangkatanRecord | undefined {
+  return records.find((rec) => {
+    if (excludeId && rec.id === excludeId) return false;
+    if (rec.armadaNopol !== armadaNopol) return false;
+    const recMinutes = timeStringToMinutes(rec.jamAktual);
+    return recMinutes !== null && Math.abs(recMinutes - inputMinutes) <= 5;
+  });
+}
+
 export function validateKeberangkatanInput(
   input: KeberangkatanInput,
   existingRecords: KeberangkatanRecord[],
@@ -483,18 +386,10 @@ export function validateKeberangkatanInput(
   const fieldErrors: Partial<Record<keyof KeberangkatanInput, string>> = {};
   const flags: ValidationFlag[] = [];
 
-  if (!input.trayekKode) {
-    fieldErrors.trayekKode = "Pilih kode rute terlebih dahulu.";
-  }
-  if (!input.armadaNopol) {
-    fieldErrors.armadaNopol = "Pilih nopol armada yang berangkat.";
-  }
-  if (!input.shelterNama) {
-    fieldErrors.shelterNama = "Pilih shelter asal keberangkatan.";
-  }
-  if (!input.zona) {
-    fieldErrors.zona = "Pilih zona jalur terminal.";
-  }
+  if (!input.trayekKode) fieldErrors.trayekKode = "Pilih kode rute terlebih dahulu.";
+  if (!input.armadaNopol) fieldErrors.armadaNopol = "Pilih nopol armada yang berangkat.";
+  if (!input.shelterNama) fieldErrors.shelterNama = "Pilih shelter asal keberangkatan.";
+  if (!input.zona) fieldErrors.zona = "Pilih zona jalur terminal.";
 
   const inputMinutes = timeStringToMinutes(input.jamAktual);
   if (!input.jamAktual || inputMinutes === null) {
@@ -513,21 +408,17 @@ export function validateKeberangkatanInput(
   }
 
   const hasEmpty = Object.keys(fieldErrors).length > 0;
-  if (hasEmpty) {
-    flags.push("kosong");
-  }
+  if (hasEmpty) flags.push("kosong");
 
   // Deteksi catatan ganda untuk armada yang sama dalam rentang <= 5 menit
   let hasDuplicate = false;
   if (input.armadaNopol && inputMinutes !== null) {
-    const dup = existingRecords.find((rec) => {
-      if (excludeId && rec.id === excludeId) return false;
-      if (rec.armadaNopol !== input.armadaNopol) return false;
-      const recMinutes = timeStringToMinutes(rec.jamAktual);
-      if (recMinutes === null) return false;
-      return Math.abs(recMinutes - inputMinutes) <= 5;
-    });
-
+    const dup = findDuplicateDeparture(
+      input.armadaNopol,
+      inputMinutes,
+      existingRecords,
+      excludeId
+    );
     if (dup) {
       hasDuplicate = true;
       flags.push("ganda");
@@ -544,23 +435,18 @@ export function validateKeberangkatanInput(
     if (paxNum > STANDARD_JAKLINGKO_CAPACITY) {
       hasSelisih = true;
       flags.push("selisih");
-      if (!fieldErrors.jumlahPenumpang) {
-        fieldErrors.jumlahPenumpang =
-          "Penumpang melebihi kapasitas wajar Jaklingko (7-9 kursi per unit).";
-      }
+      fieldErrors.jumlahPenumpang ??=
+        "Penumpang melebihi kapasitas wajar Jaklingko (7-9 kursi per unit).";
     } else if (paxNum === 0) {
       hasSelisih = true;
       flags.push("selisih");
-      if (!fieldErrors.jumlahPenumpang) {
-        fieldErrors.jumlahPenumpang =
-          "Jumlah penumpang 0. Pastikan armada memang berangkat kosong.";
-      }
+      fieldErrors.jumlahPenumpang ??=
+        "Jumlah penumpang 0. Pastikan armada memang berangkat kosong.";
     }
   }
 
   const hasHardBlock = hasEmpty || hasDuplicate;
   let summaryMessage: string | undefined;
-
   if (hasEmpty) {
     summaryMessage = "Lengkapi kolom bertanda merah sebelum menyimpan.";
   } else if (hasDuplicate) {
@@ -604,26 +490,18 @@ export function saveKeberangkatan(
 
   const master = getMasterData();
   const armadaMeta = master.armada.find((a) => a.nopol === input.armadaNopol);
-  const now = new Date();
-  const waktuServer = `${now.toTimeString().slice(0, 8)} WIB`;
-  const jedaMenit = computeJedaMenit(
-    input.trayekKode,
-    input.jamAktual,
-    existing
-  );
-  const jumlahPenumpang = Number(input.jumlahPenumpang.trim());
-
   const newRecord: KeberangkatanRecord = {
     id: `dep-${Date.now()}`,
+    tanggal: getTodayIsoDate(),
     armadaNopol: input.armadaNopol,
     trayekKode: input.trayekKode,
     shelterNama: input.shelterNama,
     zona: input.zona as ZonaJalur,
     jamAktual: input.jamAktual,
-    waktuServer,
-    jumlahPenumpang,
+    waktuServer: `${new Date().toTimeString().slice(0, 8)} WIB`,
+    jumlahPenumpang: Number(input.jumlahPenumpang.trim()),
     kapasitasKursi: armadaMeta?.kapasitasKursi ?? STANDARD_JAKLINGKO_CAPACITY,
-    jedaMenit,
+    jedaMenit: computeJedaMenit(input.trayekKode, input.jamAktual, existing),
     status: validation.hasSelisihWarning ? "Cek Ulang" : "Dicatat",
     validationFlags: validation.flags,
     catatanValidasi: validation.hasSelisihWarning
@@ -651,6 +529,29 @@ export function repairKeberangkatan(
     return { ok: false, records: existing, message: "Catatan tidak ditemukan." };
   }
 
+  const parsedMinutes = timeStringToMinutes(jamAktual);
+  if (!jamAktual || parsedMinutes === null) {
+    return {
+      ok: false,
+      records: existing,
+      message: "Isi jam aktual dengan format HH:MM yang benar.",
+    };
+  }
+
+  const dup = findDuplicateDeparture(
+    target.armadaNopol,
+    parsedMinutes,
+    existing,
+    id
+  );
+  if (dup) {
+    return {
+      ok: false,
+      records: existing,
+      message: `Armada ${target.armadaNopol} sudah tercatat pukul ${dup.jamAktual} (selisih <= 5 menit).`,
+    };
+  }
+
   if (
     !Number.isInteger(jumlahPenumpang) ||
     jumlahPenumpang < 1 ||
@@ -663,20 +564,23 @@ export function repairKeberangkatan(
     };
   }
 
-  const updated = existing.map((rec) =>
-    rec.id === id
-      ? {
-          ...rec,
-          jumlahPenumpang,
-          jamAktual,
-          status: "Dicatat" as const,
-          validationFlags: [],
-          catatanValidasi: undefined,
-        }
-      : rec
+  const otherRecords = existing.filter((r) => r.id !== id);
+  const updatedJeda = computeJedaMenit(
+    target.trayekKode,
+    jamAktual,
+    otherRecords
   );
 
-  writeStorage(DEPARTURES_KEY, updated);
+  const updated = mapRecordById(DEPARTURES_KEY, SEED_DEPARTURES, id, (rec) => ({
+    ...rec,
+    jumlahPenumpang,
+    jamAktual,
+    jedaMenit: updatedJeda,
+    status: "Dicatat" as const,
+    validationFlags: [],
+    catatanValidasi: undefined,
+  }));
+
   appendStatusLog(
     actorName,
     actorRoleLabel,
@@ -695,11 +599,9 @@ export function handoverShiftByDanru(
   let count = 0;
 
   const updated = existing.map((rec) => {
-    if (rec.status === "Dicatat") {
-      count += 1;
-      return { ...rec, status: "Siap Diperiksa" as const };
-    }
-    return rec;
+    if (rec.status !== "Dicatat") return rec;
+    count += 1;
+    return { ...rec, status: "Siap Diperiksa" as const };
   });
 
   if (count > 0) {
@@ -725,8 +627,7 @@ export function reviewDepartureByStaf(
   const existing = getDepartures();
   const target = existing.find((r) => r.id === id);
 
-  const updated = existing.map((rec) => {
-    if (rec.id !== id) return rec;
+  const updated = mapRecordById(DEPARTURES_KEY, SEED_DEPARTURES, id, (rec) => {
     if (decision === "Diperiksa") {
       return {
         ...rec,
@@ -743,7 +644,6 @@ export function reviewDepartureByStaf(
     };
   });
 
-  writeStorage(DEPARTURES_KEY, updated);
   const logs = appendStatusLog(
     actorName,
     actorRoleLabel,
@@ -787,14 +687,13 @@ export function sendVerifiedToUptaj(
   );
   writeStorage(DEPARTURES_KEY, updated);
 
-  const prevSubs = getUptajSubmissions();
   const tanggal = new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
     month: "short",
     year: "numeric",
   }).format(new Date());
 
-  const newSub: UptajSubmission = {
+  const submissions = prependRecord<UptajSubmission>(UPTAJ_KEY, SEED_UPTAJ, {
     id: `uptaj-${Date.now()}`,
     tanggal,
     waktuKirim: nowTimeWib(),
@@ -802,10 +701,7 @@ export function sendVerifiedToUptaj(
     jumlahArmada: ready.length,
     totalPenumpang,
     catatan: catatan.trim() || "Rekap keberangkatan harian format UPTAJ.",
-  };
-
-  const submissions = [newSub, ...prevSubs];
-  writeStorage(UPTAJ_KEY, submissions);
+  });
 
   const logs = appendStatusLog(
     actorName,
@@ -824,25 +720,62 @@ export function getViolations(): PelanggaranRecord[] {
 export function addViolation(
   payload: Omit<PelanggaranRecord, "id" | "waktuCatat" | "statusSanksi">
 ): PelanggaranRecord[] {
-  const existing = getViolations();
-  const next: PelanggaranRecord = {
+  return prependRecord<PelanggaranRecord>(VIOLATIONS_KEY, SEED_VIOLATIONS, {
     ...payload,
     id: `vio-${Date.now()}`,
+    tanggal: payload.tanggal ?? getTodayIsoDate(),
     waktuCatat: nowTimeWib(),
     statusSanksi: payload.penetapanSanksi ? "Sanksi Aktif" : "Temuan Rekap",
-  };
-  const updated = [next, ...existing];
+  });
+}
+
+export function updateViolation(
+  id: string,
+  patch: Partial<
+    Pick<
+      PelanggaranRecord,
+      | "armadaNopol"
+      | "trayekKode"
+      | "kategori"
+      | "zona"
+      | "kodeSigap"
+      | "uraian"
+      | "penetapanSanksi"
+      | "lamaHariSanksi"
+    >
+  >
+): PelanggaranRecord[] {
+  return mapRecordById(VIOLATIONS_KEY, SEED_VIOLATIONS, id, (v) => {
+    const nextSanction =
+      patch.penetapanSanksi !== undefined
+        ? patch.penetapanSanksi
+        : v.penetapanSanksi;
+    const nextStatus =
+      v.statusSanksi === "Sanksi Selesai"
+        ? "Sanksi Selesai"
+        : nextSanction
+          ? "Sanksi Aktif"
+          : "Temuan Rekap";
+    return {
+      ...v,
+      ...patch,
+      statusSanksi: nextStatus,
+    };
+  });
+}
+
+export function deleteViolation(id: string): PelanggaranRecord[] {
+  const existing = getViolations();
+  const updated = existing.filter((v) => v.id !== id);
   writeStorage(VIOLATIONS_KEY, updated);
   return updated;
 }
 
 export function completeViolationSanction(id: string): PelanggaranRecord[] {
-  const existing = getViolations();
-  const updated = existing.map((v) =>
-    v.id === id ? { ...v, statusSanksi: "Sanksi Selesai" as const } : v
-  );
-  writeStorage(VIOLATIONS_KEY, updated);
-  return updated;
+  return mapRecordById(VIOLATIONS_KEY, SEED_VIOLATIONS, id, (v) => ({
+    ...v,
+    statusSanksi: "Sanksi Selesai" as const,
+  }));
 }
 
 export function getManagedUsers(): ManagedUser[] {
@@ -852,24 +785,28 @@ export function getManagedUsers(): ManagedUser[] {
 export function addManagedUser(
   user: Omit<ManagedUser, "id" | "aktif">
 ): ManagedUser[] {
-  const existing = getManagedUsers();
-  const next: ManagedUser = {
+  return prependRecord<ManagedUser>(USERS_KEY, SEED_USERS, {
     ...user,
     id: `usr-${Date.now()}`,
     aktif: true,
-  };
-  const updated = [next, ...existing];
-  writeStorage(USERS_KEY, updated);
-  return updated;
+  });
 }
 
 export function toggleManagedUserStatus(id: string): ManagedUser[] {
-  const existing = getManagedUsers();
-  const updated = existing.map((u) =>
-    u.id === id ? { ...u, aktif: !u.aktif } : u
-  );
-  writeStorage(USERS_KEY, updated);
-  return updated;
+  return mapRecordById(USERS_KEY, SEED_USERS, id, (u) => ({
+    ...u,
+    aktif: !u.aktif,
+  }));
+}
+
+export function updateManagedUser(
+  id: string,
+  patch: Partial<Pick<ManagedUser, "nama" | "role" | "jabatan" | "shift">>
+): ManagedUser[] {
+  return mapRecordById(USERS_KEY, SEED_USERS, id, (u) => ({
+    ...u,
+    ...patch,
+  }));
 }
 
 export function getShiftReplacements(): ShiftPenggantiRecord[] {
@@ -882,37 +819,34 @@ export function getShiftReplacements(): ShiftPenggantiRecord[] {
 export function addShiftReplacement(
   payload: Omit<ShiftPenggantiRecord, "id" | "status">
 ): ShiftPenggantiRecord[] {
-  const existing = getShiftReplacements();
-  const next: ShiftPenggantiRecord = {
-    ...payload,
-    id: `rep-${Date.now()}`,
-    status: "Aktif",
-  };
-  const updated = [next, ...existing];
-  writeStorage(REPLACEMENTS_KEY, updated);
-  return updated;
+  return prependRecord<ShiftPenggantiRecord>(
+    REPLACEMENTS_KEY,
+    SEED_REPLACEMENTS,
+    {
+      ...payload,
+      id: `rep-${Date.now()}`,
+      status: "Aktif",
+    }
+  );
 }
 
 export function completeShiftReplacement(id: string): ShiftPenggantiRecord[] {
-  const existing = getShiftReplacements();
-  const updated = existing.map((r) =>
-    r.id === id ? { ...r, status: "Selesai" as const } : r
-  );
-  writeStorage(REPLACEMENTS_KEY, updated);
-  return updated;
+  return mapRecordById(REPLACEMENTS_KEY, SEED_REPLACEMENTS, id, (r) => ({
+    ...r,
+    status: "Selesai" as const,
+  }));
 }
 
 export function resetAllSijakData(): void {
-  const initialMaster: MasterDataState = {
-    trayek: MASTER_TRAYEK,
-    armada: MASTER_ARMADA,
-    shelter: MASTER_SHELTER,
-  };
   writeStorage(DEPARTURES_KEY, SEED_DEPARTURES);
   writeStorage(LOGS_KEY, SEED_LOGS);
   writeStorage(UPTAJ_KEY, SEED_UPTAJ);
   writeStorage(VIOLATIONS_KEY, SEED_VIOLATIONS);
   writeStorage(USERS_KEY, SEED_USERS);
-  writeStorage(MASTER_KEY, initialMaster);
+  writeStorage(MASTER_KEY, {
+    trayek: MASTER_TRAYEK,
+    armada: MASTER_ARMADA,
+    shelter: MASTER_SHELTER,
+  });
   writeStorage(REPLACEMENTS_KEY, SEED_REPLACEMENTS);
 }

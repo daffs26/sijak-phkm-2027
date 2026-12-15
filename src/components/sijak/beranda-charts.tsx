@@ -18,8 +18,8 @@ interface BerandaBarChartProps {
 }
 
 const PERIOD_TABS = [
-  { key: "today", label: "Hari Ini", defaultIdx: 5 },
-  { key: "week", label: "7 Hari", defaultIdx: 4 },
+  { key: "today", label: "Hari Ini" },
+  { key: "week", label: "7 Hari" },
 ] as const;
 
 export function BerandaBarChart({
@@ -28,12 +28,19 @@ export function BerandaBarChart({
   weekData,
 }: BerandaBarChartProps) {
   const [period, setPeriod] = useState<"today" | "week">("today");
-  const [activeIndex, setActiveIndex] = useState<number>(5);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const series = period === "today" ? todayData : weekData;
   const maxVal = Math.max(...series.map((d) => Math.max(d.current, d.target)), 10);
   const roundedMax = Math.ceil(maxVal / 10) * 10;
-  const safeIndex = activeIndex < series.length ? activeIndex : 0;
+  const defaultPeakIndex = series.reduce(
+    (best, point, idx) => (point.current > series[best].current ? idx : best),
+    0
+  );
+  const safeIndex =
+    selectedIndex !== null && selectedIndex < series.length
+      ? selectedIndex
+      : defaultPeakIndex;
   const activePoint = series[safeIndex];
 
   const yTicks = [
@@ -51,7 +58,6 @@ export function BerandaBarChart({
             {title}
           </CardTitle>
 
-          {/* Toggle periode: indikator bergeser dengan transform CSS */}
           <div className="relative inline-grid grid-cols-2 rounded-full border border-line bg-surface-muted/70 p-0.5 text-xs">
             <span
               aria-hidden="true"
@@ -65,7 +71,7 @@ export function BerandaBarChart({
                 type="button"
                 onClick={() => {
                   setPeriod(tab.key);
-                  setActiveIndex(tab.defaultIdx);
+                  setSelectedIndex(null);
                 }}
                 className={`relative z-10 min-w-[76px] rounded-full px-3 py-1 font-semibold transition-colors duration-200 ${
                   period === tab.key
@@ -81,7 +87,6 @@ export function BerandaBarChart({
 
         <CardContent className="px-5">
           <div className="relative pt-2">
-            {/* Info batang aktif */}
             <div className="mb-4 overflow-hidden rounded-xl bg-surface-muted/60 px-3.5 py-2 text-xs">
               <div
                 key={`${period}-${safeIndex}`}
@@ -112,14 +117,12 @@ export function BerandaBarChart({
             </div>
 
             <div className="flex gap-3">
-              {/* Skala Sumbu Y */}
               <div className="flex h-44 flex-col justify-between pb-6 text-right text-[11px] font-medium text-muted-foreground tabular-nums">
                 {yTicks.map((tick) => (
                   <span key={tick}>{tick}</span>
                 ))}
               </div>
 
-              {/* Area Batang */}
               <div className="relative flex flex-1 flex-col">
                 <div className="relative flex h-44 items-end gap-2 border-b border-line sm:gap-3">
                   <div
@@ -151,9 +154,9 @@ export function BerandaBarChart({
                       <button
                         key={`${period}-${point.label}`}
                         type="button"
-                        onMouseEnter={() => setActiveIndex(idx)}
-                        onFocus={() => setActiveIndex(idx)}
-                        onClick={() => setActiveIndex(idx)}
+                        onMouseEnter={() => setSelectedIndex(idx)}
+                        onFocus={() => setSelectedIndex(idx)}
+                        onClick={() => setSelectedIndex(idx)}
                         aria-label={`${point.label}: ${point.current} armada`}
                         className="group relative flex h-full flex-1 items-end justify-center focus-visible:outline-none"
                       >
@@ -189,7 +192,6 @@ export function BerandaBarChart({
                   })}
                 </div>
 
-                {/* Label Sumbu X */}
                 <div className="mt-2 flex gap-2 text-center text-[11px] font-medium text-muted-foreground sm:gap-3">
                   {series.map((point, idx) => (
                     <span
@@ -240,7 +242,6 @@ export function BerandaSegmentedGauge({
         </CardHeader>
 
         <CardContent className="flex flex-1 flex-col justify-between gap-4 px-5">
-          {/* Gauge setengah lingkaran: segmen menyala berurutan lewat CSS */}
           <div className="relative mx-auto w-full max-w-[260px]">
             <svg
               viewBox="0 0 260 142"
