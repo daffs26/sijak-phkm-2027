@@ -110,11 +110,6 @@
 }
 
 
-/* ------------------------------------------------------------------
-   Animasi ringan SIJAK
-   Hanya menganimasikan opacity dan transform (dikerjakan GPU),
-   tanpa library JavaScript dan tanpa render ulang React.
-   ------------------------------------------------------------------ */
 :root {
   --ease-sj: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -122,7 +117,7 @@
 @keyframes sj-rise {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
@@ -133,7 +128,7 @@
 @keyframes sj-drop {
   from {
     opacity: 0;
-    transform: translate3d(0, -8px, 0);
+    transform: translate3d(0, -6px, 0);
   }
   to {
     opacity: 1;
@@ -144,7 +139,7 @@
 @keyframes sj-pop {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(0.98);
   }
   to {
     opacity: 1;
@@ -163,8 +158,8 @@
 
 @keyframes sj-swap {
   from {
-    opacity: 0.35;
-    transform: translate3d(0, 3px, 0);
+    opacity: 0.45;
+    transform: translate3d(0, 2px, 0);
   }
   to {
     opacity: 1;
@@ -183,7 +178,7 @@
 
 @keyframes sj-seg {
   from {
-    opacity: 0.25;
+    opacity: 0.3;
     fill: #e2e8f0;
   }
   to {
@@ -192,40 +187,39 @@
   }
 }
 
-/* fill-mode "backwards": setelah selesai, elemen kembali ke gaya normalnya
-   sehingga efek hover (transform) tidak tertimpa oleh animasi. */
+/* fill-mode "backwards" menjaga transform hover tetap bebas setelah animasi selesai */
 .sj-rise {
-  animation: sj-rise 0.42s var(--ease-sj) backwards;
+  animation: sj-rise 0.22s var(--ease-sj) backwards;
   animation-delay: var(--d, 0ms);
 }
 
 .sj-drop {
-  animation: sj-drop 0.38s var(--ease-sj) backwards;
+  animation: sj-drop 0.2s var(--ease-sj) backwards;
   animation-delay: var(--d, 0ms);
 }
 
 .sj-pop {
-  animation: sj-pop 0.38s var(--ease-sj) backwards;
+  animation: sj-pop 0.2s var(--ease-sj) backwards;
   animation-delay: var(--d, 0ms);
 }
 
 .sj-fade {
-  animation: sj-fade 0.28s ease-out backwards;
+  animation: sj-fade 0.16s ease-out backwards;
   animation-delay: var(--d, 0ms);
 }
 
 .sj-swap {
-  animation: sj-swap 0.18s var(--ease-sj) backwards;
+  animation: sj-swap 0.14s var(--ease-sj) backwards;
 }
 
 .sj-grow {
   transform-origin: bottom;
-  animation: sj-grow 0.5s var(--ease-sj) backwards;
+  animation: sj-grow 0.28s var(--ease-sj) backwards;
   animation-delay: var(--d, 0ms);
 }
 
 .sj-seg {
-  animation: sj-seg 0.35s ease-out backwards;
+  animation: sj-seg 0.22s ease-out backwards;
   animation-delay: var(--d, 0ms);
 }
 
@@ -242,135 +236,16 @@
   }
 }
 
-
-/* ------------------------------------------------------------------
-   Animasi ringan SIJAK
-   Hanya menganimasikan opacity dan transform (dikerjakan GPU),
-   tanpa library JavaScript dan tanpa render ulang React.
-   ------------------------------------------------------------------ */
-:root {
-  --ease-sj: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes sj-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
+@media print {
+  aside,
+  header,
+  nav,
+  .no-print {
+    display: none !important;
   }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
 
-@keyframes sj-drop {
-  from {
-    opacity: 0;
-    transform: translate3d(0, -8px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes sj-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes sj-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes sj-swap {
-  from {
-    opacity: 0.35;
-    transform: translate3d(0, 3px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes sj-grow {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-
-@keyframes sj-seg {
-  from {
-    opacity: 0.25;
-    fill: #e2e8f0;
-  }
-  to {
-    opacity: 1;
-    fill: var(--seg-fill, #022c68);
-  }
-}
-
-/* fill-mode "backwards": setelah selesai, elemen kembali ke gaya normalnya
-   sehingga efek hover (transform) tidak tertimpa oleh animasi. */
-.sj-rise {
-  animation: sj-rise 0.42s var(--ease-sj) backwards;
-  animation-delay: var(--d, 0ms);
-}
-
-.sj-drop {
-  animation: sj-drop 0.38s var(--ease-sj) backwards;
-  animation-delay: var(--d, 0ms);
-}
-
-.sj-pop {
-  animation: sj-pop 0.38s var(--ease-sj) backwards;
-  animation-delay: var(--d, 0ms);
-}
-
-.sj-fade {
-  animation: sj-fade 0.28s ease-out backwards;
-  animation-delay: var(--d, 0ms);
-}
-
-.sj-swap {
-  animation: sj-swap 0.18s var(--ease-sj) backwards;
-}
-
-.sj-grow {
-  transform-origin: bottom;
-  animation: sj-grow 0.5s var(--ease-sj) backwards;
-  animation-delay: var(--d, 0ms);
-}
-
-.sj-seg {
-  animation: sj-seg 0.35s ease-out backwards;
-  animation-delay: var(--d, 0ms);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sj-rise,
-  .sj-drop,
-  .sj-pop,
-  .sj-fade,
-  .sj-swap,
-  .sj-grow,
-  .sj-seg,
-  .animate-in {
-    animation: none !important;
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
   }
 }

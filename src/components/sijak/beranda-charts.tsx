@@ -44,7 +44,7 @@ export function BerandaBarChart({
   ];
 
   return (
-    <Reveal delay={180} className="h-full">
+    <Reveal delay={60} className="h-full">
       <Card className="h-full gap-4 border border-line bg-surface py-5 shadow-xs ring-0">
         <CardHeader className="flex flex-row items-center justify-between gap-3 px-5">
           <CardTitle className="text-base font-bold text-foreground">
@@ -165,7 +165,7 @@ export function BerandaBarChart({
                             style={
                               {
                                 height: `${innerPercent}%`,
-                                "--d": `${idx * 40}ms`,
+                                "--d": `${idx * 20}ms`,
                               } as React.CSSProperties
                             }
                             className={`sj-grow w-full rounded-t-xl transition-colors duration-200 ${
@@ -224,7 +224,7 @@ export function BerandaSegmentedGauge({
   const activeSegments = Math.round((gauge.percent / 100) * totalSegments);
 
   return (
-    <Reveal delay={240} variant="pop" className="h-full">
+    <Reveal delay={90} variant="pop" className="h-full">
       <Card className="flex h-full flex-col justify-between gap-4 border border-line bg-surface py-5 shadow-xs ring-0">
         <CardHeader className="flex flex-row items-center justify-between gap-2 px-5">
           <CardTitle className="text-base font-bold text-foreground">
@@ -271,7 +271,7 @@ export function BerandaSegmentedGauge({
                     style={
                       {
                         "--seg-fill": targetFill,
-                        "--d": `${140 + idx * 26}ms`,
+                        "--d": `${40 + idx * 14}ms`,
                       } as React.CSSProperties
                     }
                   />
@@ -283,8 +283,8 @@ export function BerandaSegmentedGauge({
               <p className="text-3xl font-extrabold tracking-tight text-foreground tabular-nums">
                 <AnimatedMetricText
                   value={`${gauge.percent}%`}
-                  delay={200}
-                  duration={800}
+                  delay={80}
+                  duration={360}
                 />
               </p>
               <p className="text-xs font-medium text-muted-foreground">
@@ -293,9 +293,8 @@ export function BerandaSegmentedGauge({
             </div>
           </div>
 
-          {/* 2 Mini Kartu Status Bawah */}
           <div className="grid grid-cols-2 gap-3">
-            <Reveal delay={420}>
+            <Reveal delay={110}>
               <div className="rounded-xl border border-line bg-surface-muted/50 p-3">
                 <p className="text-[11px] font-medium text-muted-foreground">
                   {gauge.leftMetricLabel}
@@ -311,7 +310,7 @@ export function BerandaSegmentedGauge({
               </div>
             </Reveal>
 
-            <Reveal delay={480}>
+            <Reveal delay={140}>
               <div className="rounded-xl border border-line bg-surface-muted/50 p-3">
                 <p className="text-[11px] font-medium text-muted-foreground">
                   {gauge.rightMetricLabel}

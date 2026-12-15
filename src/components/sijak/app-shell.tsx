@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -37,18 +45,43 @@ import {
   getSession,
   loginDemoRole,
 } from "@/lib/session";
+import { useIsClient } from "@/lib/use-is-client";
 import type {
   AppRoute,
   SijakRole,
   SijakSession,
   SijakUser,
 } from "@/types/sijak";
-import { useIsClient } from "@/lib/use-is-client";
 
-interface AppShellProps {
-  title: string;
-  currentRoute: AppRoute;
-  children: (user: SijakUser) => React.ReactNode;
+const PortalUserContext = createContext<SijakUser | null>(null);
+
+export function usePortalUser(): SijakUser | null {
+  return useContext(PortalUserContext);
+}
+
+const ROUTE_TITLES: Record<AppRoute, string> = {
+  "/beranda": "Beranda",
+  "/lapangan/input": "Catat Keberangkatan",
+  "/data-harian": "Data Harian",
+  "/pemeriksaan": "Pemeriksaan Staf",
+  "/pemantauan": "Pemantauan",
+  "/pelanggaran": "Pelanggaran",
+  "/laporan": "Laporan UPTAJ",
+  "/admin": "Kelola Admin",
+};
+
+const ROLE_OPTIONS: DropdownOption<SijakRole>[] = (
+  Object.keys(ROLE_LABELS) as SijakRole[]
+).map((role) => ({
+  value: role,
+  label: ROLE_LABELS[role],
+}));
+
+function resolveRoute(pathname: string): AppRoute {
+  if (pathname in ROUTE_TITLES) {
+    return pathname as AppRoute;
+  }
+  return "/beranda";
 }
 
 function NavIcon({
@@ -78,7 +111,7 @@ function NavIcon({
   }
 }
 
-export function AppShell({ title, currentRoute, children }: AppShellProps) {
+export function PortalShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const isClient = useIsClient();
@@ -88,14 +121,83 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [showNotif, setShowNotif] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const prefetchedRef = useRef<Set<string>>(new Set());
 
   const session = sessionOverride ?? (isClient ? getSession() : null);
+  const user = session?.user ?? null;
+  const currentRoute = resolveRoute(pathname);
+  const title = ROUTE_TITLES[currentRoute];
+
+  const allowedMenu = useMemo(() => {
+    if (!user) return [];
+    return NAV_ITEMS.filter((item) => item.roles.includes(user.role));
+  }, [user]);
+
+  const mobileMenu = useMemo(() => {
+    if (allowedMenu.length <= 5) return allowedMenu;
+    return [
+      allowedMenu[0],
+      allowedMenu[1],
+      allowedMenu[3],
+      allowedMenu[4],
+      allowedMenu[allowedMenu.length - 1],
+    ];
+  }, [allowedMenu]);
+
+  const prefetchRoute = useCallback(
+    (href: string) => {
+      if (prefetchedRef.current.has(href)) return;
+      prefetchedRef.current.add(href);
+      router.prefetch(href);
+    },
+    [router]
+  );
 
   useEffect(() => {
     if (isClient && !session) {
       router.replace("/login?status=sesi-habis");
     }
   }, [isClient, session, router]);
+
+  // Hangatkan rute saudara saat browser senggang agar pindah halaman instan
+  useEffect(() => {
+    if (!isClient || allowedMenu.length === 0) return;
+
+    const pending = allowedMenu
+      .map((item) => item.href)
+      .filter((href) => href !== pathname && !prefetchedRef.current.has(href));
+
+    if (pending.length === 0) return;
+
+    let cancelled = false;
+    const timers: number[] = [];
+
+    const startWarmup = () => {
+      pending.forEach((href, index) => {
+        const id = window.setTimeout(() => {
+          if (!cancelled) {
+            prefetchRoute(href);
+          }
+        }, index * 120);
+        timers.push(id);
+      });
+    };
+
+    const idleId =
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(startWarmup, { timeout: 1000 })
+        : window.setTimeout(startWarmup, 200);
+
+    return () => {
+      cancelled = true;
+      if (typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      } else {
+        window.clearTimeout(idleId);
+      }
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [isClient, allowedMenu, pathname, prefetchRoute]);
 
   useEffect(() => {
     if (!showNotif) return;
@@ -120,24 +222,6 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
     };
   }, [showNotif]);
 
-  const user = session?.user ?? null;
-
-  const allowedMenu = useMemo(() => {
-    if (!user) return [];
-    return NAV_ITEMS.filter((item) => item.roles.includes(user.role));
-  }, [user]);
-
-  const mobileMenu = useMemo(() => {
-    if (allowedMenu.length <= 5) return allowedMenu;
-    return [
-      allowedMenu[0],
-      allowedMenu[1],
-      allowedMenu[3],
-      allowedMenu[4],
-      allowedMenu[allowedMenu.length - 1],
-    ];
-  }, [allowedMenu]);
-
   function handleLogout() {
     clearSession();
     router.replace("/login?status=keluar");
@@ -157,16 +241,21 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
 
   if (!isClient || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <div className="sj-fade flex flex-col items-center gap-3 text-center">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-umb-navy text-white shadow-xs">
-            <Bus className="size-5" />
+      <PortalUserContext.Provider value={null}>
+        <div className="flex min-h-screen items-center justify-center bg-background px-4">
+          <div className="sj-fade flex flex-col items-center gap-3 text-center">
+            <div className="flex size-11 items-center justify-center rounded-xl bg-umb-navy text-white shadow-xs">
+              <Bus className="size-5" />
+            </div>
+            <p className="text-sm text-muted-foreground">Membuka SIJAK...</p>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Membuka SIJAK...
-          </p>
+          {/* Tetap merender children pada SSR agar Next.js Instant Navigation
+              memvalidasi setiap segmen rute tanpa menjatuhkan segmen. */}
+          <div hidden aria-hidden="true">
+            {children}
+          </div>
         </div>
-      </div>
+      </PortalUserContext.Provider>
     );
   }
 
@@ -176,7 +265,6 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
-      {/* Sidebar Desktop */}
       <aside
         className={`hidden md:flex md:shrink-0 md:p-3 ${
           collapsed ? "md:w-[96px]" : "md:w-[272px]"
@@ -184,7 +272,6 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
       >
         <div className="sticky top-3 flex h-[calc(100vh-1.5rem)] w-full flex-col justify-between rounded-2xl border border-line bg-surface p-3 shadow-xs">
           <div>
-            {/* Header Logo + Toggle Ciutkan */}
             <div
               className={`flex items-center border-b border-line pb-3 ${
                 collapsed ? "justify-center" : "justify-between px-1.5"
@@ -192,9 +279,11 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
             >
               <Link
                 href="/beranda"
+                prefetch={true}
+                onMouseEnter={() => prefetchRoute("/beranda")}
                 className="group flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-umb-navy text-white shadow-xs transition-transform duration-200 group-hover:scale-105 group-active:scale-95">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-umb-navy text-white shadow-xs transition-transform duration-150 group-hover:scale-105 group-active:scale-95">
                   <Bus className="size-4" />
                 </div>
                 {!collapsed && (
@@ -234,18 +323,19 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
               </div>
             )}
 
-            {/* Daftar Menu Sesuai Hak Akses Peran */}
             <nav aria-label="Menu utama" className="mt-4 space-y-1">
               {allowedMenu.map((item) => {
-                const isActive =
-                  pathname === item.href || currentRoute === item.href;
+                const isActive = currentRoute === item.href;
 
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch={true}
+                    onMouseEnter={() => prefetchRoute(item.href)}
+                    onFocus={() => prefetchRoute(item.href)}
                     title={collapsed ? item.label : undefined}
-                    className={`group relative flex min-h-11 items-center rounded-xl px-3 text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`group relative flex min-h-11 items-center rounded-xl px-3 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       collapsed ? "justify-center px-0" : "justify-between"
                     } ${
                       isActive
@@ -260,7 +350,7 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
                     >
                       <NavIcon
                         iconKey={item.icon}
-                        className={`size-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                        className={`size-4 shrink-0 transition-transform duration-150 group-hover:scale-110 ${
                           isActive
                             ? "text-umb-navy"
                             : "text-muted-foreground group-hover:text-foreground"
@@ -271,7 +361,7 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
 
                     {!collapsed && item.badgeCount && item.badgeCount > 0 && (
                       <span
-                        className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold transition-colors duration-200 ${
+                        className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold transition-colors duration-150 ${
                           isActive
                             ? "bg-umb-navy text-white"
                             : "bg-accent text-umb-navy"
@@ -293,13 +383,12 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
             </nav>
           </div>
 
-          {/* Tombol Keluar (Logout) */}
           <div className="border-t border-line pt-3">
             <button
               type="button"
               onClick={handleLogout}
               title={collapsed ? "Keluar" : undefined}
-              className={`flex min-h-11 w-full items-center rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`flex min-h-11 w-full items-center rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 collapsed ? "justify-center px-0" : "gap-3"
               }`}
             >
@@ -310,9 +399,7 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
         </div>
       </aside>
 
-      {/* Kolom Konten Utama */}
       <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-6">
-        {/* Topbar */}
         <header className="sticky top-0 z-20 border-b border-line bg-surface/95">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
@@ -331,11 +418,10 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
-                {/* Switcher Pratinjau Peran */}
-                <div className="hidden items-center gap-2 lg:flex">
-                  <span className="text-[11px] font-medium text-muted-foreground">
-                    Lihat sebagai:
-                  </span>
+              <div className="hidden items-center gap-2 lg:flex">
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  Lihat sebagai:
+                </span>
                 <SijakDropdown<SijakRole>
                   size="sm"
                   align="right"
@@ -343,16 +429,10 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
                   value={user.role}
                   onChange={handleSwitchRole}
                   className="w-48"
-                  options={(Object.keys(ROLE_LABELS) as SijakRole[]).map(
-                    (role): DropdownOption<SijakRole> => ({
-                      value: role,
-                      label: ROLE_LABELS[role],
-                    })
-                  )}
+                  options={ROLE_OPTIONS}
                 />
               </div>
 
-              {/* Tombol Notifikasi Pengingat (KF-11) */}
               <div className="relative" ref={notifRef}>
                 <button
                   type="button"
@@ -382,6 +462,8 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
                         <Link
                           key={rem.id}
                           href={rem.href}
+                          prefetch={true}
+                          onMouseEnter={() => prefetchRoute(rem.href)}
                           onClick={() => setShowNotif(false)}
                           className="block rounded-xl p-2 transition-colors hover:bg-surface-muted"
                         >
@@ -401,7 +483,6 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
                 )}
               </div>
 
-              {/* Info Pengguna Aktif */}
               <div className="hidden items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-1.5 sm:flex">
                 <div className="flex size-7 items-center justify-center rounded-full bg-umb-navy text-xs font-bold text-white">
                   {user.nama.charAt(0).toUpperCase()}
@@ -416,7 +497,6 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
                 </div>
               </div>
 
-              {/* Tombol Keluar khusus Mobile */}
               <button
                 type="button"
                 onClick={handleLogout}
@@ -429,13 +509,11 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
           </div>
         </header>
 
-        {/* Konten Halaman. Key berubah saat halaman atau peran berganti,
-            sehingga animasi masuk berjalan ulang tanpa menunggu animasi keluar. */}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
           {isAuthorized ? (
-            <div key={`${currentRoute}-${user.role}`} className="sj-fade">
-              {children(user)}
-            </div>
+            <PortalUserContext.Provider value={user}>
+              <div key={user.role}>{children}</div>
+            </PortalUserContext.Provider>
           ) : (
             <div className="sj-pop mx-auto max-w-md rounded-2xl border border-line bg-surface p-6 text-center shadow-xs">
               <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
@@ -460,21 +538,22 @@ export function AppShell({ title, currentRoute, children }: AppShellProps) {
         </main>
       </div>
 
-      {/* Bottom Navigation Khusus Mobile */}
       <nav
         aria-label="Navigasi bawah ponsel"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-2 py-1.5 md:hidden"
       >
         <div className="mx-auto flex max-w-md items-center justify-around gap-1">
           {mobileMenu.map((item) => {
-            const isActive =
-              pathname === item.href || currentRoute === item.href;
+            const isActive = currentRoute === item.href;
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative flex min-h-12 min-w-[56px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1 text-[11px] transition-colors duration-200 active:scale-95 ${
+                prefetch={true}
+                onMouseEnter={() => prefetchRoute(item.href)}
+                onFocus={() => prefetchRoute(item.href)}
+                className={`relative flex min-h-12 min-w-[56px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1 text-[11px] transition-colors duration-150 active:scale-95 ${
                   isActive
                     ? "bg-accent font-semibold text-umb-navy"
                     : "font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground"

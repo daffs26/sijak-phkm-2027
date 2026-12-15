@@ -84,8 +84,21 @@ export const DEMO_ACCOUNTS: SijakUser[] = [
   },
 ];
 
+let cachedSession: SijakSession | null | undefined;
+let storageListenerBound = false;
+
 function isBrowser(): boolean {
   return typeof window !== "undefined";
+}
+
+function ensureStorageSync(): void {
+  if (!isBrowser() || storageListenerBound) return;
+  storageListenerBound = true;
+  window.addEventListener("storage", (event) => {
+    if (event.key === SESSION_KEY || event.key === null) {
+      cachedSession = undefined;
+    }
+  });
 }
 
 function createSessionObject(user: SijakUser, rememberMe: boolean): SijakSession {
@@ -103,6 +116,7 @@ export function saveSession(user: SijakUser, rememberMe: boolean): SijakSession 
   const session = createSessionObject(user, rememberMe);
   if (!isBrowser()) return session;
 
+  ensureStorageSync();
   const serialized = JSON.stringify(session);
   window.localStorage.removeItem(SESSION_KEY);
   window.sessionStorage.removeItem(SESSION_KEY);
@@ -112,17 +126,33 @@ export function saveSession(user: SijakUser, rememberMe: boolean): SijakSession 
   } else {
     window.sessionStorage.setItem(SESSION_KEY, serialized);
   }
+  cachedSession = session;
   return session;
 }
 
 export function getSession(): SijakSession | null {
   if (!isBrowser()) return null;
+  ensureStorageSync();
+
+  if (cachedSession !== undefined) {
+    if (
+      cachedSession &&
+      new Date(cachedSession.expiresAt).getTime() <= Date.now()
+    ) {
+      clearSession();
+      return null;
+    }
+    return cachedSession;
+  }
 
   const raw =
     window.localStorage.getItem(SESSION_KEY) ??
     window.sessionStorage.getItem(SESSION_KEY);
 
-  if (!raw) return null;
+  if (!raw) {
+    cachedSession = null;
+    return null;
+  }
 
   try {
     const parsed = JSON.parse(raw) as SijakSession;
@@ -137,6 +167,7 @@ export function getSession(): SijakSession | null {
       return null;
     }
 
+    cachedSession = parsed;
     return parsed;
   } catch {
     clearSession();
@@ -145,6 +176,7 @@ export function getSession(): SijakSession | null {
 }
 
 export function clearSession(): void {
+  cachedSession = null;
   if (!isBrowser()) return;
   window.localStorage.removeItem(SESSION_KEY);
   window.sessionStorage.removeItem(SESSION_KEY);

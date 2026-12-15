@@ -96,7 +96,7 @@ interface AnimatedMetricTextProps {
 export function AnimatedMetricText({
   value,
   delay = 0,
-  duration = 700,
+  duration = 320,
 }: AnimatedMetricTextProps) {
   const ref = useRef<HTMLSpanElement>(null);
 

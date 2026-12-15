@@ -89,7 +89,9 @@ export default function LoginPage() {
   useEffect(() => {
     if (existingSession) {
       router.replace("/beranda");
+      return;
     }
+    router.prefetch("/beranda");
   }, [existingSession, router]);
 
   useEffect(() => {

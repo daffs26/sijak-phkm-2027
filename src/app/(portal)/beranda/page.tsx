@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -13,7 +13,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
-import { AppShell } from "@/components/sijak/app-shell";
+import { usePortalUser } from "@/components/sijak/app-shell";
 import {
   BerandaBarChart,
   BerandaSegmentedGauge,
@@ -31,6 +31,7 @@ import {
   type RoleKpiCard,
 } from "@/lib/beranda-data";
 import { ROLE_LABELS } from "@/lib/session";
+import type { SijakUser } from "@/types/sijak";
 
 function KpiIcon({
   icon,
@@ -100,26 +101,24 @@ function StatusPill({ status }: { status: CompactDataRow["status"] }) {
   );
 }
 
-export default function BerandaPage() {
+function BerandaContent({ user }: { user: SijakUser }) {
   const [searchQuery, setSearchQuery] = useState("");
+  const content = BERANDA_BY_ROLE[user.role];
+
+  const filteredRows = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return content.rows;
+    return content.rows.filter(
+      (r) =>
+        r.kode.toLowerCase().includes(query) ||
+        r.trayek.toLowerCase().includes(query) ||
+        r.shelter.toLowerCase().includes(query) ||
+        r.status.toLowerCase().includes(query)
+    );
+  }, [content.rows, searchQuery]);
 
   return (
-    <AppShell title="Beranda" currentRoute="/beranda">
-      {(user) => {
-        const content = BERANDA_BY_ROLE[user.role];
-        const query = searchQuery.trim().toLowerCase();
-        const filteredRows = query
-          ? content.rows.filter(
-              (r) =>
-                r.kode.toLowerCase().includes(query) ||
-                r.trayek.toLowerCase().includes(query) ||
-                r.shelter.toLowerCase().includes(query) ||
-                r.status.toLowerCase().includes(query)
-            )
-          : content.rows;
-
-        return (
-          <div className="space-y-5">
+    <div className="space-y-5">
             {/* Header Ringkas */}
             <Reveal variant="drop">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -158,7 +157,7 @@ export default function BerandaPage() {
                   <Reveal
                     key={kpi.id}
                     variant="pop"
-                    delay={60 + idx * 70}
+                    delay={idx * 30}
                     className="h-full"
                   >
                     <Card
@@ -185,7 +184,7 @@ export default function BerandaPage() {
                               <span className="text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">
                                 <AnimatedMetricText
                                   value={kpi.value}
-                                  delay={120 + idx * 70}
+                                  delay={idx * 30}
                                 />
                               </span>
 
@@ -248,8 +247,7 @@ export default function BerandaPage() {
               </div>
             </section>
 
-            {/* Tabel Data Ringkas */}
-            <Reveal delay={300}>
+            <Reveal delay={90}>
               <Card className="gap-3 border border-line bg-surface py-5 shadow-xs ring-0">
                 <CardHeader className="flex flex-col gap-3 px-5 sm:flex-row sm:items-center sm:justify-between">
                   <CardTitle className="text-base font-bold text-foreground">
@@ -293,13 +291,10 @@ export default function BerandaPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-line">
-                        {filteredRows.map((row, idx) => (
+                        {filteredRows.map((row) => (
                           <tr
                             key={row.id}
-                            style={
-                              { "--d": `${360 + idx * 50}ms` } as React.CSSProperties
-                            }
-                            className="sj-fade transition-colors hover:bg-surface-muted/40"
+                            className="transition-colors hover:bg-surface-muted/40"
                           >
                             <td className="py-3 pr-3 font-bold text-foreground tabular-nums">
                               {row.kode}
@@ -338,9 +333,12 @@ export default function BerandaPage() {
                 </CardContent>
               </Card>
             </Reveal>
-          </div>
-        );
-      }}
-    </AppShell>
+    </div>
   );
+}
+
+export default function BerandaPage() {
+  const user = usePortalUser();
+  if (!user) return null;
+  return <BerandaContent user={user} />;
 }

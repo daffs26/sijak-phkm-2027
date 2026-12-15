@@ -181,7 +181,7 @@ const DEFAULT_ROWS: CompactDataRow[] = [
     trayek: "JAK-24",
     shelter: "Shelter Timur 1",
     jam: "08:05",
-    penumpang: "14",
+    penumpang: "9",
     status: "Dicatat",
   },
   {
@@ -190,7 +190,7 @@ const DEFAULT_ROWS: CompactDataRow[] = [
     trayek: "JAK-41",
     shelter: "Shelter Barat 2",
     jam: "08:11",
-    penumpang: "19",
+    penumpang: "12",
     status: "Cek Ulang",
   },
   {
@@ -199,7 +199,7 @@ const DEFAULT_ROWS: CompactDataRow[] = [
     trayek: "JAK-33",
     shelter: "Shelter Timur 2",
     jam: "08:16",
-    penumpang: "12",
+    penumpang: "8",
     status: "Diperiksa",
   },
   {
@@ -208,7 +208,7 @@ const DEFAULT_ROWS: CompactDataRow[] = [
     trayek: "JAK-17",
     shelter: "Shelter Utama",
     jam: "08:21",
-    penumpang: "16",
+    penumpang: "7",
     status: "Terkirim",
   },
 ];
