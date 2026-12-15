@@ -31,6 +31,7 @@ import {
   computeJedaMenit,
   getDepartures,
   getMasterData,
+  getPassengerLoadLevel,
   saveKeberangkatan,
 } from "@/lib/sijak-store";
 import type {
@@ -220,13 +221,19 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
   }
 
   const fieldErrors = validation?.fieldErrors ?? {};
-  const totalSegments = 16;
-  const filledSegments = Math.min(
-    totalSegments,
-    Math.round((Math.min(loadPercent, 135) / 135) * totalSegments)
-  );
-  const isOverCap = safePax > 9;
+  const totalSegments = kapasitas;
+  const filledSegments = Math.min(totalSegments, safePax);
+  const isOverCap = safePax > kapasitas;
   const isZeroPax = safePax === 0;
+  const loadLevel = getPassengerLoadLevel(safePax, kapasitas);
+  const loadBadgeStyle =
+    loadLevel.tier === "over" || loadLevel.tier === "empty"
+      ? "bg-destructive/10 text-destructive"
+      : loadLevel.tier === "high"
+        ? "bg-umb-navy text-white"
+        : loadLevel.tier === "medium"
+          ? "bg-accent text-umb-navy"
+          : "bg-surface-muted text-muted-foreground";
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -300,7 +307,7 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
           </div>
 
           <span className="rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-            {user.shift ?? "Shift Pagi"}
+            Kapasitas {kapasitas} kursi
           </span>
         </div>
       </Reveal>
@@ -312,8 +319,8 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
               <CardTitle className="text-base font-bold text-foreground">
                 Input Keberangkatan
               </CardTitle>
-              <span className="text-xs font-medium text-muted-foreground">
-                Batas wajar {kapasitas} kursi
+              <span className="text-[11px] font-medium text-muted-foreground">
+                1-3 Sepi &middot; 4-6 Sedang &middot; 7-9 Ramai
               </span>
             </CardHeader>
 
@@ -366,11 +373,11 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                     </Label>
                     <SijakDropdown
                       id="input-armada"
-                      ariaLabel="Pilih Armada (Nopol)"
+                      ariaLabel="Pilih pelat nomor armada"
                       value={form.armadaNopol}
                       onChange={handleSelectArmada}
                       options={armadaOptions}
-                      placeholder="Pilih armada"
+                      placeholder="Pilih pelat nomor"
                       hasError={Boolean(fieldErrors.armadaNopol)}
                     />
                     {fieldErrors.armadaNopol && (
@@ -499,17 +506,13 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                         Penumpang
                       </Label>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
-                          isOverCap || isZeroPax
-                            ? "bg-destructive/10 text-destructive"
-                            : "bg-accent text-umb-navy"
-                        }`}
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums transition-colors ${loadBadgeStyle}`}
                       >
                         {isOverCap
-                          ? `Melebihi ${kapasitas} kursi`
+                          ? loadLevel.label
                           : isZeroPax
                             ? "Kosong (0)"
-                            : `Wajar (${safePax}/${kapasitas})`}
+                            : `${loadLevel.label} (${safePax}/${kapasitas})`}
                       </span>
                     </div>
                     <button
@@ -602,18 +605,24 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {selectedArmada
                       ? `${selectedArmada.operator} · ${form.trayekKode || selectedArmada.defaultTrayek}`
-                      : form.trayekKode || "Pilih nopol armada"}
+                      : form.trayekKode || "Pilih pelat nomor bus"}
                   </p>
                 </div>
 
                 <Badge
                   className={
-                    isOverCap
+                    isOverCap || isZeroPax
                       ? "bg-destructive/10 font-semibold text-destructive"
-                      : "bg-accent font-semibold text-umb-navy"
+                      : loadLevel.tier === "high"
+                        ? "bg-umb-navy font-semibold text-white"
+                        : "bg-accent font-semibold text-umb-navy"
                   }
                 >
-                  {isOverCap ? "Cek Selisih" : "Siap Catat"}
+                  {isOverCap
+                    ? "Cek Selisih"
+                    : isZeroPax
+                      ? "Kosong"
+                      : loadLevel.label}
                 </Badge>
               </CardHeader>
 
@@ -654,20 +663,27 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                       {safePax}/{kapasitas}
                     </span>
                   </div>
-                  <div className="grid grid-cols-16 gap-1">
+                  <div
+                    style={{
+                      gridTemplateColumns: `repeat(${totalSegments}, minmax(0, 1fr))`,
+                    }}
+                    className="grid gap-1.5"
+                  >
                     {Array.from({ length: totalSegments }).map((_, idx) => {
                       const active = idx < filledSegments;
                       return (
                         <span
                           key={idx}
-                          className={`h-3 rounded-xs transition-colors duration-200 ${
+                          className={`h-3 rounded-sm transition-colors duration-200 ${
                             !active
                               ? "bg-slate-200"
-                              : isOverCap && idx >= 12
+                              : isOverCap
                                 ? "bg-destructive"
-                                : idx >= 9
+                                : idx < 3
                                   ? "bg-umb-cyan"
-                                  : "bg-umb-navy"
+                                  : idx < 6
+                                    ? "bg-umb-navy/75"
+                                    : "bg-umb-navy"
                           }`}
                         />
                       );

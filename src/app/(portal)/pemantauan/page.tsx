@@ -18,6 +18,7 @@ import {
   computePunctualityStats,
   getDepartures,
   getMasterData,
+  getPassengerLoadLevel,
   getViolations,
 } from "@/lib/sijak-store";
 import type { ZonaJalur } from "@/types/sijak";
@@ -125,13 +126,16 @@ function PemantauanContent() {
     return master.shelter.map((s) => {
       const items = filtered.filter((d) => d.shelterNama === s.nama);
       const pax = items.reduce((sum, i) => sum + i.jumlahPenumpang, 0);
+      const avgNum = items.length > 0 ? Math.round(pax / items.length) : 0;
       const selisihCount = items.filter((i) => i.status === "Cek Ulang").length;
       return {
         nama: s.nama,
         zona: s.defaultZona,
         keberangkatan: items.length,
         penumpang: pax,
-        rataRata: items.length > 0 ? String(Math.round(pax / items.length)) : "0",
+        rataRata: String(avgNum),
+        loadLabel:
+          items.length > 0 ? getPassengerLoadLevel(avgNum).label : "-",
         selisihCount,
       };
     });
@@ -342,6 +346,7 @@ function PemantauanContent() {
                         </p>
                         <p className="whitespace-nowrap text-[11px] text-muted-foreground tabular-nums">
                           Rata-rata {sh.rataRata} org
+                          {sh.loadLabel !== "-" ? ` · ${sh.loadLabel}` : ""}
                         </p>
                       </div>
                     </div>
@@ -386,6 +391,7 @@ function PemantauanContent() {
                           </td>
                           <td className="py-3 pl-2 text-right whitespace-nowrap text-muted-foreground tabular-nums">
                             {sh.rataRata} org
+                            {sh.loadLabel !== "-" ? ` · ${sh.loadLabel}` : ""}
                           </td>
                         </tr>
                       ))}

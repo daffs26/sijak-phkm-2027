@@ -90,6 +90,19 @@ export function formatTanggalId(isoDate?: string): string {
   }).format(parsed);
 }
 
+export type PassengerLoadTier = "empty" | "low" | "medium" | "high" | "over";
+
+export function getPassengerLoadLevel(
+  pax: number,
+  capacity = STANDARD_JAKLINGKO_CAPACITY
+): { tier: PassengerLoadTier; label: string } {
+  if (pax <= 0) return { tier: "empty", label: "Kosong" };
+  if (pax <= 3) return { tier: "low", label: "Sepi" };
+  if (pax <= 6) return { tier: "medium", label: "Sedang" };
+  if (pax <= capacity) return { tier: "high", label: "Ramai" };
+  return { tier: "over", label: `Melebihi ${capacity} kursi` };
+}
+
 export function computePunctualityStats(
   departures: KeberangkatanRecord[],
   trayekList: MasterTrayek[]

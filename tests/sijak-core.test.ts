@@ -15,6 +15,7 @@ import {
   computePunctualityStats,
   deleteViolation,
   getMasterData,
+  getPassengerLoadLevel,
   handoverShiftByDanru,
   repairKeberangkatan,
   resetAllSijakData,
@@ -285,5 +286,13 @@ describe("SIJAK Core Business Rules & RBAC", () => {
 
     const vioDeleted = deleteViolation(createdId);
     assert.equal(vioDeleted.some((v) => v.id === createdId), false);
+  });
+
+  it("classifies Jaklingko passenger density tiers cleanly", () => {
+    assert.equal(getPassengerLoadLevel(0).label, "Kosong");
+    assert.equal(getPassengerLoadLevel(2).label, "Sepi");
+    assert.equal(getPassengerLoadLevel(5).label, "Sedang");
+    assert.equal(getPassengerLoadLevel(8).label, "Ramai");
+    assert.equal(getPassengerLoadLevel(10).tier, "over");
   });
 });
