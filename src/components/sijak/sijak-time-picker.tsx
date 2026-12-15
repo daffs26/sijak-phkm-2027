@@ -110,7 +110,7 @@ function WheelColumn({
             key={item}
             type="button"
             onClick={() => scrollToIndex(idx)}
-            className={`flex h-[40px] w-full snap-center items-center justify-center tabular-nums transition-all duration-150 focus-visible:outline-none ${visualClass}`}
+            className={`flex h-[40px] w-full snap-center items-center justify-center tabular-nums transition-[color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-none ${visualClass}`}
           >
             {item}
           </button>

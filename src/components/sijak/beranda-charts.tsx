@@ -45,7 +45,7 @@ export function BerandaBarChart({
 
   return (
     <Reveal delay={60} className="h-full">
-      <Card className="h-full gap-4 border border-line bg-surface py-5 shadow-xs ring-0">
+      <Card className="h-full gap-4 border border-line bg-surface py-5 shadow-2xs ring-0">
         <CardHeader className="flex flex-row items-center justify-between gap-3 px-5">
           <CardTitle className="text-base font-bold text-foreground">
             {title}
@@ -55,7 +55,7 @@ export function BerandaBarChart({
           <div className="relative inline-grid grid-cols-2 rounded-full border border-line bg-surface-muted/70 p-0.5 text-xs">
             <span
               aria-hidden="true"
-              className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-surface shadow-xs transition-transform duration-300 ease-out ${
+              className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-surface shadow-xs transition-transform duration-200 ease-out motion-reduce:transition-none ${
                 period === "week" ? "translate-x-full" : "translate-x-0"
               }`}
             />
@@ -82,7 +82,7 @@ export function BerandaBarChart({
         <CardContent className="px-5">
           <div className="relative pt-2">
             {/* Info batang aktif */}
-            <div className="mb-4 overflow-hidden rounded-xl border border-line bg-surface-muted/50 px-3.5 py-2 text-xs">
+            <div className="mb-4 overflow-hidden rounded-xl bg-surface-muted/60 px-3.5 py-2 text-xs">
               <div
                 key={`${period}-${safeIndex}`}
                 className="sj-swap flex items-center justify-between gap-2"
@@ -225,7 +225,7 @@ export function BerandaSegmentedGauge({
 
   return (
     <Reveal delay={90} variant="pop" className="h-full">
-      <Card className="flex h-full flex-col justify-between gap-4 border border-line bg-surface py-5 shadow-xs ring-0">
+      <Card className="flex h-full flex-col justify-between gap-4 border border-line bg-surface py-5 shadow-2xs ring-0">
         <CardHeader className="flex flex-row items-center justify-between gap-2 px-5">
           <CardTitle className="text-base font-bold text-foreground">
             {gauge.title}
@@ -293,13 +293,13 @@ export function BerandaSegmentedGauge({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Reveal delay={110}>
-              <div className="rounded-xl border border-line bg-surface-muted/50 p-3">
+          <div className="grid grid-cols-2 divide-x divide-line border-t border-line pt-4">
+            <Reveal delay={110} className="pr-3">
+              <div>
                 <p className="text-[11px] font-medium text-muted-foreground">
                   {gauge.leftMetricLabel}
                 </p>
-                <div className="mt-1.5 flex items-center justify-between gap-1.5">
+                <div className="mt-1 flex items-center justify-between gap-1.5">
                   <span className="text-lg font-extrabold text-foreground tabular-nums">
                     {gauge.leftMetricValue}
                   </span>
@@ -310,12 +310,12 @@ export function BerandaSegmentedGauge({
               </div>
             </Reveal>
 
-            <Reveal delay={140}>
-              <div className="rounded-xl border border-line bg-surface-muted/50 p-3">
+            <Reveal delay={140} className="pl-3">
+              <div>
                 <p className="text-[11px] font-medium text-muted-foreground">
                   {gauge.rightMetricLabel}
                 </p>
-                <div className="mt-1.5 flex items-center justify-between gap-1.5">
+                <div className="mt-1 flex items-center justify-between gap-1.5">
                   <span className="text-lg font-extrabold text-foreground tabular-nums">
                     {gauge.rightMetricValue}
                   </span>

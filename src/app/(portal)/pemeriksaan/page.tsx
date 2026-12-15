@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
@@ -25,7 +26,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROLE_LABELS } from "@/lib/session";
 import {
-  ZONA_LABELS,
   getDepartures,
   getStatusLogs,
   reviewDepartureByStaf,
@@ -47,9 +47,7 @@ const QUEUE_TABS: { key: QueueFilter; label: string }[] = [
   { key: "semua", label: "Semua" },
 ];
 
-function getInitialQueueFilter(): QueueFilter {
-  if (typeof window === "undefined") return "menunggu";
-  const param = new URLSearchParams(window.location.search).get("filter");
+function normalizeQueueFilter(param: string | null): QueueFilter {
   if (
     param === "menunggu" ||
     param === "diperiksa" ||
@@ -62,12 +60,18 @@ function getInitialQueueFilter(): QueueFilter {
   return "menunggu";
 }
 
-function PemeriksaanContent({ user }: { user: SijakUser }) {
+function PemeriksaanContent({
+  user,
+  initialFilter,
+}: {
+  user: SijakUser;
+  initialFilter: QueueFilter;
+}) {
   const [records, setRecords] = useState<KeberangkatanRecord[]>(() =>
     getDepartures()
   );
   const [logs, setLogs] = useState<StatusLogEntry[]>(() => getStatusLogs());
-  const [filter, setFilter] = useState<QueueFilter>(getInitialQueueFilter);
+  const [filter, setFilter] = useState<QueueFilter>(initialFilter);
   const [uptajNote, setUptajNote] = useState("");
   const [notice, setNotice] = useState<{
     title: string;
@@ -167,25 +171,26 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <Reveal variant="drop">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
-              Pemeriksaan Staf Terminal
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              Cek kelengkapan catatan regu, kembalikan jika kurang, lalu kirim
-              ke Dishub & UPTAJ.
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            <strong className="font-bold text-foreground tabular-nums">
+              {waitingCount}
+            </strong>{" "}
+            menunggu verifikasi &middot;{" "}
+            <strong className="font-bold text-umb-navy tabular-nums">
+              {verifiedCount}
+            </strong>{" "}
+            siap kirim UPTAJ
+          </p>
 
           <Link
             href="/laporan"
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-xs font-semibold text-foreground shadow-2xs transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span>Buka Laporan UPTAJ</span>
-            <ArrowRight className="size-4" />
+            <span>Laporan UPTAJ</span>
+            <ArrowRight className="size-3.5" />
           </Link>
         </div>
       </Reveal>
@@ -210,51 +215,47 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
       )}
 
       {/* Ringkasan Antrean + Panel Kirim UPTAJ */}
-      <Reveal delay={60}>
+      <Reveal delay={30}>
         <div className="grid gap-4 lg:grid-cols-12">
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:col-span-5">
-            <Card className="gap-1 border border-line bg-surface py-3 shadow-xs ring-0 sm:py-3.5">
-              <CardContent className="px-3 sm:px-4">
-                <p className="text-[11px] font-semibold text-muted-foreground">
+          <Card className="border border-line bg-surface py-3.5 shadow-2xs ring-0 lg:col-span-5">
+            <CardContent className="grid grid-cols-3 divide-x divide-line px-2 sm:px-3">
+              <div className="px-3">
+                <p className="text-[11px] font-medium text-muted-foreground">
                   Menunggu
                 </p>
                 <p className="mt-1 text-xl font-extrabold text-foreground tabular-nums sm:text-2xl">
                   <AnimatedMetricText value={String(waitingCount)} />
                 </p>
-              </CardContent>
-            </Card>
-            <Card className="gap-1 border border-line bg-surface py-3 shadow-xs ring-0 sm:py-3.5">
-              <CardContent className="px-3 sm:px-4">
-                <p className="text-[11px] font-semibold text-muted-foreground">
+              </div>
+              <div className="px-3">
+                <p className="text-[11px] font-medium text-muted-foreground">
                   Diperiksa
                 </p>
                 <p className="mt-1 text-xl font-extrabold text-umb-navy tabular-nums sm:text-2xl">
                   <AnimatedMetricText value={String(verifiedCount)} />
                 </p>
-              </CardContent>
-            </Card>
-            <Card className="gap-1 border border-line bg-surface py-3 shadow-xs ring-0 sm:py-3.5">
-              <CardContent className="px-3 sm:px-4">
-                <p className="text-[11px] font-semibold text-muted-foreground">
+              </div>
+              <div className="px-3">
+                <p className="text-[11px] font-medium text-muted-foreground">
                   Terkirim
                 </p>
                 <p className="mt-1 text-xl font-extrabold text-foreground tabular-nums sm:text-2xl">
                   <AnimatedMetricText value={String(sentCount)} />
                 </p>
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardContent>
+          </Card>
 
-          <Card className="gap-2 border border-umb-navy/25 bg-surface py-3.5 shadow-xs ring-0 lg:col-span-7">
+          <Card className="border border-line bg-surface py-3.5 shadow-2xs ring-0 lg:col-span-7">
             <CardContent className="flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-foreground">
-                  Kirim Rekap ke Dishub & UPTAJ
+                <p className="text-xs font-semibold text-foreground">
+                  Kirim Rekap UPTAJ
                 </p>
                 <Input
                   value={uptajNote}
                   onChange={(e) => setUptajNote(e.target.value)}
-                  placeholder="Catatan kiriman (misal: Rekap sesi pagi)..."
+                  placeholder="Catatan kiriman (opsional)"
                   maxLength={120}
                   className="mt-1.5 h-10 rounded-xl border-line bg-surface-muted/50 text-xs"
                 />
@@ -264,10 +265,10 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
                 type="button"
                 disabled={verifiedCount === 0}
                 onClick={handleSendUptaj}
-                className="h-11 shrink-0 rounded-xl bg-umb-navy px-4 text-xs font-semibold text-white hover:bg-umb-navy-hover sm:self-end"
+                className="h-10 shrink-0 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white hover:bg-umb-navy-hover sm:self-end"
               >
                 <Send className="size-3.5" />
-                Kirim UPTAJ ({verifiedCount})
+                Kirim ({verifiedCount})
               </Button>
             </CardContent>
           </Card>
@@ -276,7 +277,7 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
 
       {/* Antrean Pemeriksaan + Log Status */}
       <div className="grid gap-5 lg:grid-cols-12">
-        <Reveal delay={120} className="lg:col-span-8">
+        <Reveal delay={60} className="lg:col-span-8">
           <Card className="gap-4 border border-line bg-surface py-5 shadow-xs ring-0">
             <CardHeader className="space-y-3 px-5">
               <CardTitle className="text-base font-bold text-foreground">
@@ -340,15 +341,11 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
                           </div>
 
                           <p className="text-xs text-muted-foreground">
-                            {rec.shelterNama} ({ZONA_LABELS[rec.zona]}) &middot;
-                            Jam {rec.jamAktual} &middot;{" "}
+                            {rec.shelterNama} &middot; {rec.jamAktual} &middot;{" "}
                             <strong className="font-bold text-foreground tabular-nums">
-                              {rec.jumlahPenumpang} penumpang
-                            </strong>
-                          </p>
-
-                          <p className="text-[11px] text-muted-foreground">
-                            Dicatat oleh {rec.dicatatOleh} ({rec.waktuServer})
+                              {rec.jumlahPenumpang} org
+                            </strong>{" "}
+                            &middot; {rec.dicatatOleh}
                           </p>
 
                           {rec.catatanValidasi && (
@@ -396,7 +393,7 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
         </Reveal>
 
         {/* Log Riwayat Status */}
-        <Reveal delay={180} className="lg:col-span-4">
+        <Reveal delay={90} className="lg:col-span-4">
           <Card className="gap-3 border border-line bg-surface py-5 shadow-xs ring-0">
             <CardHeader className="flex flex-row items-center gap-2 px-5">
               <History className="size-4 text-umb-navy" />
@@ -406,10 +403,10 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
             </CardHeader>
 
             <CardContent className="space-y-3 px-5">
-              {logs.slice(0, 8).map((entry) => (
+              {logs.slice(0, 5).map((entry) => (
                 <div
                   key={entry.id}
-                  className="border-b border-line pb-3 last:border-b-0 last:pb-0"
+                  className="border-b border-line pb-2.5 last:border-b-0 last:pb-0"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-umb-navy">
@@ -419,11 +416,8 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
                       {entry.waktu}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {entry.detail}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    {entry.pelaku} ({entry.peran})
                   </p>
                 </div>
               ))}
@@ -507,8 +501,24 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
   );
 }
 
+function PemeriksaanWithParams({ user }: { user: SijakUser }) {
+  const searchParams = useSearchParams();
+  const initialFilter = normalizeQueueFilter(searchParams.get("filter"));
+  return (
+    <PemeriksaanContent
+      key={initialFilter}
+      user={user}
+      initialFilter={initialFilter}
+    />
+  );
+}
+
 export default function PemeriksaanPage() {
   const user = usePortalUser();
   if (!user) return null;
-  return <PemeriksaanContent user={user} />;
+  return (
+    <Suspense fallback={null}>
+      <PemeriksaanWithParams user={user} />
+    </Suspense>
+  );
 }

@@ -95,18 +95,19 @@ function PemantauanContent() {
   }, [master.shelter, filtered]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <Reveal variant="drop">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
-              Dasbor Pemantauan
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              Data terhitung langsung dari catatan hari berjalan dan temuan
-              lapangan.
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            <strong className="font-bold text-foreground tabular-nums">
+              {totalArmada}
+            </strong>{" "}
+            unit terpantau &middot;{" "}
+            <strong className="font-bold text-umb-navy tabular-nums">
+              {persenTepat}%
+            </strong>{" "}
+            patuh jeda 5 mnt
+          </p>
 
           <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 sm:flex sm:items-center">
             <SijakDropdown<ZonaFilter>
@@ -121,7 +122,7 @@ function PemantauanContent() {
 
             <Link
               href="/pelanggaran"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white transition-colors hover:bg-umb-navy-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:rounded-xl"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white transition-colors hover:bg-umb-navy-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
             >
               <AlertTriangle className="size-3.5" />
               Catat Pelanggaran
@@ -132,8 +133,8 @@ function PemantauanContent() {
 
       {/* 4 Metrik Pemantauan Live */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Reveal variant="pop" delay={40}>
-          <Card className="gap-1 border-transparent bg-umb-navy py-4 text-white shadow-xs ring-0">
+        <Reveal variant="pop" delay={0}>
+          <Card className="gap-1 border-umb-navy bg-umb-navy py-4 text-white shadow-2xs ring-0">
             <CardContent className="px-4 sm:px-5">
               <p className="text-xs font-semibold text-white/80">
                 Keberangkatan
@@ -142,14 +143,14 @@ function PemantauanContent() {
                 <AnimatedMetricText value={String(totalArmada)} />
               </p>
               <p className="mt-1 text-[11px] text-white/75">
-                Pembanding kemarin: 5 armada (contoh)
+                {master.trayek.length} rute aktif
               </p>
             </CardContent>
           </Card>
         </Reveal>
 
-        <Reveal variant="pop" delay={100}>
-          <Card className="gap-1 border border-line bg-surface py-4 shadow-xs ring-0">
+        <Reveal variant="pop" delay={30}>
+          <Card className="gap-1 border border-line bg-surface py-4 shadow-2xs ring-0">
             <CardContent className="px-4 sm:px-5">
               <p className="text-xs font-semibold text-muted-foreground">
                 Total Penumpang
@@ -158,14 +159,14 @@ function PemantauanContent() {
                 <AnimatedMetricText value={String(totalPenumpang)} />
               </p>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Rata-rata {rataRataPax} orang/unit
+                Rata-rata {rataRataPax} org/unit
               </p>
             </CardContent>
           </Card>
         </Reveal>
 
-        <Reveal variant="pop" delay={160}>
-          <Card className="gap-1 border border-line bg-surface py-4 shadow-xs ring-0">
+        <Reveal variant="pop" delay={60}>
+          <Card className="gap-1 border border-line bg-surface py-4 shadow-2xs ring-0">
             <CardContent className="px-4 sm:px-5">
               <p className="text-xs font-semibold text-muted-foreground">
                 Patuh Jeda 5 Menit
@@ -174,14 +175,14 @@ function PemantauanContent() {
                 <AnimatedMetricText value={`${persenTepat}%`} />
               </p>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                {tepatWaktu} dari {withJeda.length} armada tepat jadwal
+                {tepatWaktu}/{withJeda.length} tepat jadwal
               </p>
             </CardContent>
           </Card>
         </Reveal>
 
-        <Reveal variant="pop" delay={220}>
-          <Card className="gap-1 border border-line bg-surface py-4 shadow-xs ring-0">
+        <Reveal variant="pop" delay={90}>
+          <Card className="gap-1 border border-line bg-surface py-4 shadow-2xs ring-0">
             <CardContent className="px-4 sm:px-5">
               <p className="text-xs font-semibold text-muted-foreground">
                 Sanksi Aktif
@@ -194,7 +195,7 @@ function PemantauanContent() {
                 <AnimatedMetricText value={String(sanksiAktif)} />
               </p>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Total {violations.length} temuan tercatat
+                {violations.length} temuan tercatat
               </p>
             </CardContent>
           </Card>
@@ -203,17 +204,12 @@ function PemantauanContent() {
 
       {/* Perbandingan per Trayek & Kepadatan per Shelter */}
       <div className="grid gap-5 lg:grid-cols-12">
-        <Reveal delay={180} className="lg:col-span-6">
-          <Card className="h-full gap-4 border border-line bg-surface py-5 shadow-xs ring-0">
+        <Reveal delay={90} className="lg:col-span-6">
+          <Card className="h-full gap-4 border border-line bg-surface py-5 shadow-2xs ring-0">
             <CardHeader className="flex flex-row items-center justify-between gap-2 px-5">
-              <div>
-                <CardTitle className="text-base font-bold text-foreground">
-                  Beban per Rute Pulogadung
-                </CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  7 rute Jaklingko aktif hari berjalan
-                </p>
-              </div>
+              <CardTitle className="text-base font-bold text-foreground">
+                Beban per Rute
+              </CardTitle>
               <Badge variant="secondary" className="text-[11px]">
                 Target 5 mnt
               </Badge>
@@ -244,7 +240,7 @@ function PemantauanContent() {
                     <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
                       <div
                         style={{ width: `${barWidth}%` }}
-                        className="h-full rounded-full bg-umb-navy transition-all duration-300"
+                        className="h-full rounded-full bg-umb-navy transition-[width] duration-200 motion-reduce:transition-none"
                       />
                     </div>
                   </div>
@@ -254,18 +250,13 @@ function PemantauanContent() {
           </Card>
         </Reveal>
 
-        <Reveal delay={240} className="lg:col-span-6">
-          <Card className="flex h-full flex-col justify-between gap-4 border border-line bg-surface py-5 shadow-xs ring-0">
+        <Reveal delay={120} className="lg:col-span-6">
+          <Card className="flex h-full flex-col justify-between gap-4 border border-line bg-surface py-5 shadow-2xs ring-0">
             <div>
               <CardHeader className="flex flex-row items-center justify-between gap-2 px-5">
-                <div>
-                  <CardTitle className="text-base font-bold text-foreground">
-                    Rekap per Shelter & Zona
-                  </CardTitle>
-                  <p className="text-xs text-muted-foreground">
-                    Pemantauan pemisahan jalur khusus dan jalur umum
-                  </p>
-                </div>
+                <CardTitle className="text-base font-bold text-foreground">
+                  Rekap per Shelter & Zona
+                </CardTitle>
               </CardHeader>
 
               <CardContent className="mt-3 px-5">
@@ -335,10 +326,7 @@ function PemantauanContent() {
             </div>
 
             <div className="border-t border-line px-5 pt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
-                  Perlu bahan evaluasi pimpinan dalam Excel atau PDF?
-                </span>
+              <div className="flex items-center justify-end">
                 <Link
                   href="/laporan"
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-umb-navy hover:underline"

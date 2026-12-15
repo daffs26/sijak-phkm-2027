@@ -264,64 +264,62 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
         </div>
       </Reveal>
 
-      {/* 3 Kartu Angka Desktop/Tablet */}
+      {/* Bar Ringkas Desktop/Tablet (1 baris bersih, hemat ruang vertikal) */}
       <Reveal variant="drop" className="hidden sm:block">
-        <div className="grid grid-cols-3 gap-4">
-          <Card className="gap-1 border border-line bg-surface py-3 shadow-xs ring-0">
-            <CardContent className="px-5">
-              <p className="text-[11px] font-semibold text-muted-foreground">
+        <div className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface px-5 py-3 shadow-2xs">
+          <div className="flex items-center divide-x divide-line">
+            <div className="flex items-baseline gap-2 pr-6">
+              <span className="text-xs font-medium text-muted-foreground">
                 Tercatat
-              </p>
-              <p className="mt-0.5 text-2xl font-extrabold text-umb-navy tabular-nums">
+              </span>
+              <span className="text-lg font-extrabold text-umb-navy tabular-nums">
                 <AnimatedMetricText value={String(totalTercatat)} />
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
 
-          <Card className="gap-1 border border-line bg-surface py-3 shadow-xs ring-0">
-            <CardContent className="px-5">
-              <p className="text-[11px] font-semibold text-muted-foreground">
+            <div className="flex items-baseline gap-2 px-6">
+              <span className="text-xs font-medium text-muted-foreground">
                 Penumpang
-              </p>
-              <p className="mt-0.5 text-2xl font-extrabold text-foreground tabular-nums">
+              </span>
+              <span className="text-lg font-extrabold text-foreground tabular-nums">
                 <AnimatedMetricText value={String(totalPenumpangShift)} />
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </div>
 
-          <Card className="gap-1 border border-line bg-surface py-3 shadow-xs ring-0">
-            <CardContent className="px-5">
-              <p className="text-[11px] font-semibold text-muted-foreground">
+            <Link
+              href="/data-harian?filter=cek-ulang"
+              className="flex items-baseline gap-2 pl-6 transition-opacity hover:opacity-80"
+            >
+              <span className="text-xs font-medium text-muted-foreground">
                 Perlu Dicek
-              </p>
-              <p
-                className={`mt-0.5 text-2xl font-extrabold tabular-nums ${
+              </span>
+              <span
+                className={`text-lg font-extrabold tabular-nums ${
                   totalPerluCek > 0 ? "text-destructive" : "text-foreground"
                 }`}
               >
                 <AnimatedMetricText value={String(totalPerluCek)} />
-              </p>
-            </CardContent>
-          </Card>
+              </span>
+            </Link>
+          </div>
+
+          <span className="rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+            {user.shift ?? "Shift Pagi"}
+          </span>
         </div>
       </Reveal>
 
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-12">
         {/* Form Pencatatan Minimalis: Armada dulu -> Trayek otomatis */}
         <Reveal delay={40} className="lg:col-span-7">
-          <Card className="gap-3 border border-line bg-surface py-4 shadow-xs ring-0 sm:gap-4 sm:py-5">
+          <Card className="gap-3 border border-line bg-surface py-4 shadow-2xs ring-0 sm:gap-4 sm:py-5">
             <CardHeader className="hidden flex-row items-center justify-between gap-2 px-5 sm:flex">
-              <div>
-                <CardTitle className="text-lg font-bold text-foreground">
-                  Catat Keberangkatan
-                </CardTitle>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Pilih armada, pastikan jumlah penumpang, lalu simpan.
-                </p>
-              </div>
-              <Badge variant="outline" className="border-line text-xs">
-                {user.shift ?? "Shift Pagi"}
-              </Badge>
+              <CardTitle className="text-base font-bold text-foreground">
+                Input Keberangkatan
+              </CardTitle>
+              <span className="text-xs font-medium text-muted-foreground">
+                Batas wajar {kapasitas} kursi
+              </span>
             </CardHeader>
 
             <CardContent className="px-4 sm:px-5">
@@ -620,16 +618,13 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
         {/* Kolom Kanan: Pratinjau Visual khusus Desktop + Riwayat Singkat */}
         <div className="space-y-4 lg:col-span-5">
           <Reveal delay={80} variant="pop" className="hidden lg:block">
-            <Card className="gap-4 border border-line bg-surface py-5 shadow-xs ring-0">
+            <Card className="gap-4 border border-line bg-surface py-5 shadow-2xs ring-0">
               <CardHeader className="flex flex-row items-start justify-between gap-2 px-5">
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground">
-                    Pratinjau Armada
-                  </p>
-                  <CardTitle className="mt-0.5 text-lg font-extrabold tracking-tight text-foreground tabular-nums">
-                    {form.armadaNopol || "Belum pilih armada"}
+                  <CardTitle className="text-base font-extrabold tracking-tight text-foreground tabular-nums">
+                    {form.armadaNopol || "Pratinjau Armada"}
                   </CardTitle>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {selectedArmada
                       ? `${selectedArmada.operator} · ${form.trayekKode || selectedArmada.defaultTrayek}`
                       : form.trayekKode || "Pilih nopol armada"}
@@ -652,14 +647,14 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                   <JaklingkoIllustration />
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-xl border border-line bg-surface-muted/40 p-2.5 text-center">
+                <div className="grid grid-cols-3 divide-x divide-line border-y border-line/70 py-2.5 text-center">
+                  <div className="px-2">
                     <p className="text-[11px] text-muted-foreground">Kabin</p>
                     <p className="mt-0.5 text-sm font-extrabold text-foreground tabular-nums">
                       {loadPercent}%
                     </p>
                   </div>
-                  <div className="rounded-xl border border-line bg-surface-muted/40 p-2.5 text-center">
+                  <div className="px-2">
                     <p className="text-[11px] text-muted-foreground">
                       Penumpang
                     </p>
@@ -667,7 +662,7 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                       {safePax} org
                     </p>
                   </div>
-                  <div className="rounded-xl border border-line bg-surface-muted/40 p-2.5 text-center">
+                  <div className="px-2">
                     <p className="text-[11px] text-muted-foreground">
                       Jeda Bus
                     </p>
@@ -679,7 +674,7 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
 
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
-                    <span>Beban Kursi (batas wajar 7-9 org)</span>
+                    <span>Kursi Terisi</span>
                     <span className="font-semibold text-foreground tabular-nums">
                       {safePax}/{kapasitas}
                     </span>
@@ -709,7 +704,7 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
           </Reveal>
 
           <Reveal delay={100}>
-            <Card className="gap-3 border border-line bg-surface py-4 shadow-xs ring-0 sm:py-5">
+            <Card className="gap-3 border border-line bg-surface py-4 shadow-2xs ring-0 sm:py-5">
               <CardHeader className="flex flex-row items-center justify-between gap-2 px-4 sm:px-5">
                 <CardTitle className="text-sm font-bold text-foreground">
                   Catatan Terakhir

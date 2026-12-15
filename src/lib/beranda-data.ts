@@ -1,4 +1,4 @@
-import type { AppRoute, SijakRole } from "@/types/sijak";
+import type { AppRoute, DepartureStatus, SijakRole } from "@/types/sijak";
 
 export type NavIconKey =
   | "beranda"
@@ -57,7 +57,7 @@ export interface CompactDataRow {
   shelter: string;
   jam: string;
   penumpang: string;
-  status: "Dicatat" | "Diperiksa" | "Terkirim" | "Cek Ulang";
+  status: DepartureStatus;
 }
 
 export interface RoleReminder {

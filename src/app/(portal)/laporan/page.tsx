@@ -187,46 +187,11 @@ function LaporanContent({ user }: { user: SijakUser }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-4 sm:space-y-5">
       <Reveal variant="drop" delay={0} className="no-print">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Laporan & Ekspor UPTAJ
-            </h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Susun rekap harian format UPTAJ, unduh berkas Excel (CSV), atau
-              cetak ke PDF.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleExportCsv}
-              disabled={filteredDepartures.length === 0}
-              className="h-11 rounded-full border-line bg-surface px-3.5 text-xs font-semibold text-foreground hover:bg-surface-muted sm:px-4 sm:text-sm"
-            >
-              <FileSpreadsheet className="mr-1.5 size-4 text-umb-navy" />
-              Unduh CSV
-            </Button>
-            <Button
-              type="button"
-              onClick={handlePrintPdf}
-              className="h-11 rounded-full bg-umb-navy px-3.5 text-xs font-semibold text-white hover:bg-umb-navy-hover sm:px-5 sm:text-sm"
-            >
-              <Printer className="mr-1.5 size-4" />
-              Cetak PDF
-            </Button>
-          </div>
-        </div>
-      </Reveal>
-
-      <Reveal variant="rise" delay={30} className="no-print">
-        <Card className="rounded-2xl border-line bg-surface shadow-none">
-          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:max-w-xl">
+        <Card className="rounded-2xl border-line bg-surface shadow-2xs">
+          <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="grid flex-1 gap-2.5 sm:grid-cols-2 lg:max-w-md">
               <SijakDropdown
                 size="sm"
                 value={statusFilter}
@@ -247,19 +212,37 @@ function LaporanContent({ user }: { user: SijakUser }) {
               />
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Download className="h-3.5 w-3.5 text-umb-navy" />
-              <span>
-                Menampilkan{" "}
-                <strong className="tabular-nums text-foreground">
-                  {filteredDepartures.length}
-                </strong>{" "}
-                dari{" "}
-                <strong className="tabular-nums text-foreground">
-                  {departures.length}
-                </strong>{" "}
-                catatan hari ini
+            <div className="flex flex-wrap items-center justify-between gap-2.5 lg:justify-end">
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Download className="h-3.5 w-3.5 text-umb-navy" />
+                <span>
+                  <strong className="tabular-nums text-foreground">
+                    {filteredDepartures.length}
+                  </strong>
+                  /{departures.length} baris
+                </span>
               </span>
+
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleExportCsv}
+                  disabled={filteredDepartures.length === 0}
+                  className="h-10 rounded-full border-line bg-surface px-4 text-xs font-semibold text-foreground hover:bg-surface-muted"
+                >
+                  <FileSpreadsheet className="mr-1.5 size-3.5 text-umb-navy" />
+                  Unduh CSV
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handlePrintPdf}
+                  className="h-10 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white hover:bg-umb-navy-hover"
+                >
+                  <Printer className="mr-1.5 size-3.5" />
+                  Cetak PDF
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>

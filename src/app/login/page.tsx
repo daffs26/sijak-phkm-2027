@@ -192,7 +192,7 @@ export default function LoginPage() {
       />
 
       {/* Kartu Utama Split 2 Kolom dengan animasi masuk halus */}
-      <main className="relative z-10 grid w-full max-w-4xl overflow-hidden rounded-3xl border border-line/80 bg-surface shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-500 ease-out motion-reduce:animate-none md:grid-cols-2">
+      <main className="relative z-10 grid w-full max-w-4xl overflow-hidden rounded-3xl border border-line/80 bg-surface shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200 ease-out motion-reduce:animate-none md:grid-cols-2">
         {/* Kolom Kiri: Form Login Simpel */}
         <section className="flex flex-col justify-center bg-surface px-7 py-10 sm:px-11 sm:py-12">
           <div className="mb-7 text-center">
@@ -243,7 +243,7 @@ export default function LoginPage() {
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="1994031501 atau petugas@dishub.jakarta.go.id"
-                className="h-11 rounded-lg border-transparent bg-surface-muted px-3.5 text-sm text-foreground transition-all duration-200 ease-out placeholder:text-muted-foreground/70 hover:bg-surface-muted/80 focus-visible:border-umb-cyan focus-visible:bg-surface"
+                className="h-11 rounded-lg border-transparent bg-surface-muted px-3.5 text-sm text-foreground transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none placeholder:text-muted-foreground/70 hover:bg-surface-muted/80 focus-visible:border-umb-cyan focus-visible:bg-surface"
                 required
               />
             </div>
@@ -274,7 +274,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Ketik kata sandi"
-                  className="h-11 rounded-lg border-transparent bg-surface-muted px-3.5 pr-11 text-sm text-foreground transition-all duration-200 ease-out placeholder:text-muted-foreground/70 hover:bg-surface-muted/80 focus-visible:border-umb-cyan focus-visible:bg-surface"
+                  className="h-11 rounded-lg border-transparent bg-surface-muted px-3.5 pr-11 text-sm text-foreground transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none placeholder:text-muted-foreground/70 hover:bg-surface-muted/80 focus-visible:border-umb-cyan focus-visible:bg-surface"
                   required
                 />
                 <button
@@ -285,7 +285,7 @@ export default function LoginPage() {
                       ? "Sembunyikan kata sandi"
                       : "Tampilkan kata sandi"
                   }
-                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted-foreground transition-colors duration-150 hover:text-foreground motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {showPassword ? (
                     <EyeOff className="size-4" />
@@ -314,7 +314,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-11 w-full rounded-lg bg-umb-navy text-sm font-semibold text-white shadow-sm transition-all duration-200 ease-out hover:bg-umb-navy-hover active:scale-[0.99] motion-reduce:transform-none motion-reduce:transition-none"
+                className="h-11 w-full rounded-lg bg-umb-navy text-sm font-semibold text-white shadow-sm transition-[background-color,transform] duration-150 hover:bg-umb-navy-hover active:scale-[0.99] motion-reduce:transform-none motion-reduce:transition-none"
               >
                 <Lock className="size-4" />
                 {isSubmitting ? "Sedang masuk..." : "Masuk"}
@@ -339,18 +339,18 @@ export default function LoginPage() {
               type="button"
               onClick={() => setShowDemoRoles((prev) => !prev)}
               aria-expanded={showDemoRoles}
-              className="flex min-h-9 w-full items-center justify-between text-xs font-semibold text-muted-foreground transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex min-h-9 w-full items-center justify-between text-xs font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>Masuk cepat (uji 5 peran)</span>
               <ChevronDown
-                className={`size-4 transition-transform duration-300 ease-out motion-reduce:transition-none ${
+                className={`size-4 transition-transform duration-200 ease-out motion-reduce:transition-none ${
                   showDemoRoles ? "rotate-180" : ""
                 }`}
               />
             </button>
 
             <div
-              className={`grid transition-all duration-300 ease-out motion-reduce:transition-none ${
+              className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
                 showDemoRoles
                   ? "mt-2.5 grid-rows-[1fr] opacity-100"
                   : "grid-rows-[0fr] opacity-0"
@@ -365,7 +365,7 @@ export default function LoginPage() {
                       variant="outline"
                       size="xs"
                       onClick={() => handleDemoLogin(role)}
-                      className="min-h-8 border-line bg-surface-muted/70 px-2.5 text-[11px] font-medium text-foreground transition-all duration-200 hover:border-umb-navy hover:bg-accent hover:text-umb-navy"
+                      className="min-h-8 border-line bg-surface-muted/70 px-2.5 text-[11px] font-medium text-foreground transition-[background-color,border-color,color] duration-150 hover:border-umb-navy motion-reduce:transition-none hover:bg-accent hover:text-umb-navy"
                     >
                       {ROLE_LABELS[role]}
                     </Button>
@@ -385,13 +385,13 @@ export default function LoginPage() {
           onMouseLeave={() => setIsSlidePaused(false)}
           className="hidden flex-col items-center justify-between bg-surface-muted px-8 py-10 text-center md:flex"
         >
-          <div className="w-full max-w-sm overflow-hidden rounded-2xl bg-umb-navy shadow-md transition-transform duration-500 ease-out hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none">
+          <div className="w-full max-w-sm overflow-hidden rounded-2xl bg-umb-navy shadow-md transition-transform duration-200 ease-out hover:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none">
             <MonasSkyline />
           </div>
 
           <div
             key={activeSlide}
-            className="my-6 max-w-xs animate-in fade-in slide-in-from-bottom-1 duration-300 ease-out motion-reduce:animate-none"
+            className="my-6 max-w-xs animate-in fade-in slide-in-from-bottom-1 duration-200 ease-out motion-reduce:animate-none"
           >
             <h2 className="text-base font-bold tracking-tight text-foreground">
               {currentHighlight.title}
@@ -418,7 +418,7 @@ export default function LoginPage() {
                 className="flex min-h-8 items-center px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span
-                  className={`block h-1.5 rounded-full transition-all duration-300 ease-out motion-reduce:transition-none ${
+                  className={`block h-1.5 rounded-full transition-[width,background-color] duration-200 ease-out motion-reduce:transition-none ${
                     activeSlide === idx
                       ? "w-10 bg-umb-navy"
                       : "w-5 bg-slate-300 hover:bg-slate-400"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -32,16 +32,45 @@ import {
   AnimatedMetricText,
   Reveal,
 } from "@/components/sijak/motion-primitives";
-import { Badge } from "@/components/ui/badge";
+import { DepartureStatusBadge } from "@/components/sijak/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   BERANDA_BY_ROLE,
   type CompactDataRow,
+  type RoleBerandaContent,
   type RoleKpiCard,
 } from "@/lib/beranda-data";
 import { ROLE_LABELS } from "@/lib/session";
-import type { SijakRole, SijakUser } from "@/types/sijak";
+import {
+  getDepartures,
+  getManagedUsers,
+  getMasterData,
+  getShiftReplacements,
+  getViolations,
+  subscribeSijakStore,
+} from "@/lib/sijak-store";
+import type {
+  KeberangkatanRecord,
+  ManagedUser,
+  MasterDataState,
+  PelanggaranRecord,
+  ShiftPenggantiRecord,
+  SijakRole,
+  SijakUser,
+} from "@/types/sijak";
+
+const EMPTY_DEPARTURES: KeberangkatanRecord[] = [];
+const EMPTY_VIOLATIONS: PelanggaranRecord[] = [];
+const EMPTY_MASTER: MasterDataState = { trayek: [], armada: [], shelter: [] };
+const EMPTY_USERS: ManagedUser[] = [];
+const EMPTY_REPLACEMENTS: ShiftPenggantiRecord[] = [];
+
+const getServerDepartures = () => EMPTY_DEPARTURES;
+const getServerViolations = () => EMPTY_VIOLATIONS;
+const getServerMaster = () => EMPTY_MASTER;
+const getServerUsers = () => EMPTY_USERS;
+const getServerReplacements = () => EMPTY_REPLACEMENTS;
 
 type QuickActionIconKey =
   | "input"
@@ -173,34 +202,320 @@ function KpiIcon({
   );
 }
 
-function StatusPill({ status }: { status: CompactDataRow["status"] }) {
-  if (status === "Cek Ulang") {
-    return (
-      <Badge variant="destructive" className="font-semibold">
-        {status}
-      </Badge>
-    );
+function buildLiveBerandaContent(
+  role: SijakRole,
+  departures: KeberangkatanRecord[],
+  violations: PelanggaranRecord[],
+  master: MasterDataState,
+  users: ManagedUser[],
+  replacements: ShiftPenggantiRecord[]
+): RoleBerandaContent {
+  const base = BERANDA_BY_ROLE[role];
+  const totalUnit = departures.length;
+  const totalPax = departures.reduce((sum, d) => sum + d.jumlahPenumpang, 0);
+  const cekUlangCount = departures.filter(
+    (d) => d.status === "Cek Ulang"
+  ).length;
+  const dicatatCount = departures.filter(
+    (d) => d.status === "Dicatat"
+  ).length;
+  const siapCount = departures.filter(
+    (d) => d.status === "Siap Diperiksa"
+  ).length;
+  const diperiksaCount = departures.filter(
+    (d) => d.status === "Diperiksa" || d.status === "Terkirim"
+  ).length;
+  const sanksiAktifCount = violations.filter(
+    (v) => v.statusSanksi === "Sanksi Aktif"
+  ).length;
+
+  const withJeda = departures.filter((d) => d.jedaMenit !== null);
+  const tepatWaktuCount = withJeda.filter(
+    (d) => (d.jedaMenit ?? 99) <= 5
+  ).length;
+  const persenTepat =
+    withJeda.length > 0
+      ? Math.round((tepatWaktuCount / withJeda.length) * 100)
+      : 100;
+  const avgJeda =
+    withJeda.length > 0
+      ? (
+          withJeda.reduce((s, d) => s + (d.jedaMenit ?? 5), 0) / withJeda.length
+        )
+          .toFixed(1)
+          .replace(".", ",")
+      : "5,0";
+
+  const liveRows: CompactDataRow[] = departures.slice(0, 5).map((d) => ({
+    id: d.id,
+    kode: d.armadaNopol,
+    trayek: d.trayekKode,
+    shelter: d.shelterNama,
+    jam: d.jamAktual,
+    penumpang: `${d.jumlahPenumpang} org`,
+    status: d.status,
+  }));
+
+  if (role === "petugas_lapangan") {
+    return {
+      ...base,
+      summaryLine: "Ringkasan pencatatan operasional hari berjalan",
+      rows: liveRows,
+      gauge: {
+        ...base.gauge,
+        percent: persenTepat,
+        leftMetricValue: String(tepatWaktuCount),
+        leftMetricBadge: `${persenTepat}%`,
+        rightMetricValue: String(cekUlangCount),
+        rightMetricBadge: cekUlangCount > 0 ? "Selisih" : "Bersih",
+      },
+      kpis: [
+        {
+          ...base.kpis[0],
+          value: String(totalUnit),
+          delta: `${siapCount + diperiksaCount} Lanjut`,
+          compareLabel: "Unit hari ini",
+        },
+        {
+          ...base.kpis[1],
+          value: totalPax.toLocaleString("id-ID"),
+          delta: `${totalUnit > 0 ? (totalPax / totalUnit).toFixed(1).replace(".", ",") : "0"} / unit`,
+          compareLabel: "Total penumpang",
+        },
+        {
+          ...base.kpis[2],
+          value: String(cekUlangCount),
+          delta: cekUlangCount > 0 ? "Selisih" : "Bersih",
+          deltaDirection: cekUlangCount > 0 ? "down" : "flat",
+          compareLabel: cekUlangCount > 0 ? "Perlu dicek ulang" : "Tanpa selisih",
+        },
+        {
+          ...base.kpis[3],
+          value: `${avgJeda}m`,
+          delta: "Batas 5m",
+          compareLabel: `${tepatWaktuCount}/${withJeda.length} tepat jadwal`,
+        },
+      ],
+    };
   }
-  if (status === "Terkirim") {
-    return (
-      <Badge className="bg-umb-navy font-semibold text-white">{status}</Badge>
-    );
+
+  if (role === "danru") {
+    const cleanCount = totalUnit - cekUlangCount;
+    const cleanPercent =
+      totalUnit > 0 ? Math.round((cleanCount / totalUnit) * 100) : 100;
+    return {
+      ...base,
+      summaryLine: "Pantau catatan regu sebelum serah terima shift",
+      rows: liveRows,
+      gauge: {
+        ...base.gauge,
+        percent: cleanPercent,
+        leftMetricValue: String(cleanCount),
+        leftMetricBadge: `${cleanPercent}%`,
+        rightMetricValue: String(cekUlangCount),
+        rightMetricBadge: cekUlangCount > 0 ? "Selisih" : "Aman",
+      },
+      kpis: [
+        {
+          ...base.kpis[0],
+          value: String(totalUnit),
+          delta: `${dicatatCount} Baru`,
+          compareLabel: `${siapCount} siap diperiksa`,
+        },
+        {
+          ...base.kpis[1],
+          value: totalPax.toLocaleString("id-ID"),
+          delta: `${cleanPercent}% Bersih`,
+          compareLabel: "Penumpang regu",
+        },
+        {
+          ...base.kpis[2],
+          value: String(cekUlangCount),
+          delta: cekUlangCount > 0 ? "Selisih" : "Nihil",
+          deltaDirection: cekUlangCount > 0 ? "down" : "flat",
+          compareLabel: cekUlangCount > 0 ? "Cek sebelum serah terima" : "Siap serah terima",
+        },
+        base.kpis[3],
+      ],
+    };
   }
-  if (status === "Diperiksa") {
-    return (
-      <Badge className="bg-accent font-semibold text-umb-navy">{status}</Badge>
-    );
+
+  if (role === "staf_terminal") {
+    const waitingCount = siapCount + dicatatCount;
+    const checkedPercent =
+      totalUnit > 0 ? Math.round((diperiksaCount / totalUnit) * 100) : 0;
+    return {
+      ...base,
+      summaryLine: "Verifikasi catatan shift dan siapkan laporan UPTAJ",
+      rows: liveRows,
+      gauge: {
+        ...base.gauge,
+        percent: checkedPercent,
+        leftMetricValue: String(diperiksaCount),
+        leftMetricBadge: `${checkedPercent}%`,
+        rightMetricValue: String(waitingCount),
+        rightMetricBadge: "Menunggu",
+      },
+      kpis: [
+        {
+          ...base.kpis[0],
+          value: String(diperiksaCount),
+          delta: `${checkedPercent}%`,
+          compareLabel: `Dari ${totalUnit} catatan`,
+        },
+        {
+          ...base.kpis[1],
+          value: String(waitingCount),
+          delta: waitingCount > 0 ? "Antrean" : "Kosong",
+          compareLabel: "Menunggu verifikasi",
+        },
+        {
+          ...base.kpis[2],
+          value: String(cekUlangCount),
+          delta: "Dikembalikan",
+          deltaDirection: cekUlangCount > 0 ? "down" : "flat",
+          compareLabel: "Perlu perbaikan",
+        },
+        {
+          ...base.kpis[3],
+          value: totalPax.toLocaleString("id-ID"),
+          delta: `${master.trayek.length} Rute`,
+          compareLabel: "Siap ekspor UPTAJ",
+        },
+      ],
+    };
   }
-  return (
-    <Badge variant="secondary" className="font-semibold">
-      {status}
-    </Badge>
-  );
+
+  if (role === "pengawas_pimpinan") {
+    return {
+      ...base,
+      summaryLine: "Pantau trafik terminal, disiplin rute, dan sanksi langsung",
+      rows: liveRows,
+      gauge: {
+        ...base.gauge,
+        percent: persenTepat,
+        leftMetricValue: totalPax.toLocaleString("id-ID"),
+        leftMetricBadge: `${totalUnit} Unit`,
+        rightMetricValue: String(sanksiAktifCount),
+        rightMetricBadge: "1-7 Hari",
+      },
+      kpis: [
+        {
+          ...base.kpis[0],
+          value: totalPax.toLocaleString("id-ID"),
+          delta: `${totalUnit} Unit`,
+          compareLabel: "Muatan hari ini",
+        },
+        {
+          ...base.kpis[1],
+          value: String(totalUnit),
+          delta: `${master.trayek.length} Rute`,
+          compareLabel: `${master.shelter.length} shelter aktif`,
+        },
+        {
+          ...base.kpis[2],
+          value: String(sanksiAktifCount),
+          delta: `${violations.length} Temuan`,
+          deltaDirection: sanksiAktifCount > 0 ? "down" : "flat",
+          compareLabel: "Unit diskors",
+        },
+        {
+          ...base.kpis[3],
+          value: `${avgJeda}m`,
+          delta: "Batas 5m",
+          compareLabel: `${persenTepat}% patuh jeda`,
+        },
+      ],
+    };
+  }
+
+  const activeUsers = users.filter((u) => u.aktif).length;
+  const activeRep = replacements.filter((r) => r.status === "Aktif").length;
+  const shelterFilled =
+    users.length > 0 ? Math.min(100, Math.round((activeUsers / users.length) * 100)) : 100;
+
+  return {
+    ...base,
+    summaryLine: "Kelola akun petugas, data master, dan pengganti shift",
+    rows: liveRows,
+    gauge: {
+      ...base.gauge,
+      percent: shelterFilled,
+      leftMetricValue: String(activeUsers),
+      leftMetricBadge: `${Object.keys(ROLE_LABELS).length} Peran`,
+      rightMetricValue: String(activeRep),
+      rightMetricBadge: activeRep > 0 ? "Aktif" : "Nihil",
+    },
+    kpis: [
+      {
+        ...base.kpis[0],
+        value: String(activeUsers),
+        delta: `${Object.keys(ROLE_LABELS).length} Peran`,
+        compareLabel: `Dari ${users.length} akun`,
+      },
+      {
+        ...base.kpis[1],
+        value: String(master.armada.length),
+        delta: `${master.trayek.length} Rute`,
+        compareLabel: "Armada terdaftar",
+      },
+      {
+        ...base.kpis[2],
+        value: String(activeRep),
+        delta: activeRep > 0 ? "Aktif" : "Nihil",
+        deltaDirection: activeRep > 0 ? "down" : "flat",
+        compareLabel: "Pengganti hari ini",
+      },
+      {
+        ...base.kpis[3],
+        value: `${master.shelter.length} / 2`,
+        delta: "Aktif",
+        compareLabel: "Jalur umum dan khusus",
+      },
+    ],
+  };
 }
 
 function BerandaContent({ user }: { user: SijakUser }) {
   const [searchQuery, setSearchQuery] = useState("");
-  const content = BERANDA_BY_ROLE[user.role];
+  const departures = useSyncExternalStore(
+    subscribeSijakStore,
+    getDepartures,
+    getServerDepartures
+  );
+  const violations = useSyncExternalStore(
+    subscribeSijakStore,
+    getViolations,
+    getServerViolations
+  );
+  const master = useSyncExternalStore(
+    subscribeSijakStore,
+    getMasterData,
+    getServerMaster
+  );
+  const users = useSyncExternalStore(
+    subscribeSijakStore,
+    getManagedUsers,
+    getServerUsers
+  );
+  const replacements = useSyncExternalStore(
+    subscribeSijakStore,
+    getShiftReplacements,
+    getServerReplacements
+  );
+
+  const content = useMemo(
+    () =>
+      buildLiveBerandaContent(
+        user.role,
+        departures,
+        violations,
+        master,
+        users,
+        replacements
+      ),
+    [user.role, departures, violations, master, users, replacements]
+  );
 
   const filteredRows = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -222,7 +537,7 @@ function BerandaContent({ user }: { user: SijakUser }) {
   const firstName = user.nama.split(" ")[0];
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-4 sm:space-y-5 md:space-y-6">
       {/* Tampilan Mobile: Kartu Hero Dua-Lapis Terpadu + Tray Aksi Cepat */}
       <Reveal variant="drop" className="md:hidden">
         <div className="overflow-hidden rounded-2xl border border-umb-navy/15 bg-surface shadow-[0_12px_30px_-14px_rgba(2,44,104,0.28)]">
@@ -300,7 +615,7 @@ function BerandaContent({ user }: { user: SijakUser }) {
                   key={act.href}
                   href={act.href}
                   prefetch={true}
-                  className="flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-center transition-all duration-150 hover:bg-surface-muted active:scale-[0.97]"
+                  className="flex min-h-14 flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-center transition-[background-color,transform] duration-150 hover:bg-surface-muted active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"
                 >
                   <div
                     className={`flex size-10 items-center justify-center rounded-xl transition-transform duration-150 ${
@@ -383,27 +698,27 @@ function BerandaContent({ user }: { user: SijakUser }) {
 
       {/* Header & 4 Kartu KPI khusus Tablet/Desktop */}
       <Reveal variant="drop" className="hidden md:block">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
-              Ringkasan {ROLE_LABELS[user.role]}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-lg font-bold tracking-tight text-foreground">
+              Ringkasan Hari Ini
             </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              {content.summaryLine}
-            </p>
+            <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              {ROLE_LABELS[user.role]}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={content.secondaryCtaHref}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-foreground shadow-2xs transition-[background-color,transform] duration-150 hover:-translate-y-px hover:bg-surface-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-xs font-semibold text-foreground transition-colors duration-150 hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>{content.secondaryCtaLabel}</span>
             </Link>
 
             <Link
               href={content.primaryCtaHref}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white shadow-xs transition-[background-color,transform] duration-150 hover:-translate-y-px hover:bg-umb-navy-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white transition-colors duration-150 hover:bg-umb-navy-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Plus className="size-3.5" />
               <span>{content.primaryCtaLabel}</span>
@@ -425,10 +740,10 @@ function BerandaContent({ user }: { user: SijakUser }) {
               className="h-full"
             >
               <Card
-                className={`h-full gap-3 py-4 shadow-xs ring-0 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+                className={`h-full gap-2 py-4 shadow-2xs ring-0 transition-colors duration-150 ${
                   kpi.featured
-                    ? "border-transparent bg-gradient-to-br from-umb-navy to-[#0652A8] text-white"
-                    : "border border-line bg-surface text-foreground"
+                    ? "border-umb-navy bg-umb-navy text-white"
+                    : "border border-line bg-surface text-foreground hover:border-slate-300"
                 }`}
               >
                 <CardContent className="flex flex-col justify-between gap-3 px-5">
@@ -511,7 +826,7 @@ function BerandaContent({ user }: { user: SijakUser }) {
 
       {/* Daftar Catatan Terbaru: List Kartu di Mobile, Tabel di Desktop */}
       <Reveal delay={90}>
-        <Card className="gap-3 border border-line bg-surface py-4 shadow-xs ring-0 sm:py-5">
+        <Card className="gap-3 border border-line bg-surface py-4 shadow-2xs ring-0 sm:py-5">
           <CardHeader className="flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="text-base font-bold text-foreground">
@@ -533,7 +848,7 @@ function BerandaContent({ user }: { user: SijakUser }) {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari nopol, rute, atau shelter..."
+                  placeholder="Cari nopol, rute, shelter..."
                   aria-label="Cari catatan terbaru"
                   className="h-10 rounded-full border-line bg-surface-muted/60 pl-9 text-xs transition-colors focus-visible:bg-surface sm:h-9"
                 />
@@ -585,7 +900,7 @@ function BerandaContent({ user }: { user: SijakUser }) {
                       <span className="text-xs font-extrabold text-foreground tabular-nums">
                         {row.penumpang}
                       </span>
-                      <StatusPill status={row.status} />
+                      <DepartureStatusBadge status={row.status} />
                     </div>
                   </div>
                 ))
@@ -611,23 +926,23 @@ function BerandaContent({ user }: { user: SijakUser }) {
                       key={row.id}
                       className="transition-colors hover:bg-surface-muted/40"
                     >
-                      <td className="py-3 pr-3 font-bold text-foreground tabular-nums">
+                      <td className="py-3.5 pr-3 font-bold text-foreground tabular-nums">
                         {row.kode}
                       </td>
-                      <td className="px-3 py-3 font-semibold text-umb-navy">
+                      <td className="px-3 py-3.5 font-semibold text-umb-navy">
                         {row.trayek}
                       </td>
-                      <td className="px-3 py-3 text-muted-foreground">
+                      <td className="px-3 py-3.5 text-muted-foreground">
                         {row.shelter}
                       </td>
-                      <td className="px-3 py-3 text-muted-foreground tabular-nums">
+                      <td className="px-3 py-3.5 text-muted-foreground tabular-nums">
                         {row.jam}
                       </td>
-                      <td className="px-3 py-3 text-right font-bold text-foreground tabular-nums">
+                      <td className="px-3 py-3.5 text-right font-bold text-foreground tabular-nums">
                         {row.penumpang}
                       </td>
-                      <td className="py-3 pl-3 text-right">
-                        <StatusPill status={row.status} />
+                      <td className="py-3.5 pl-3 text-right">
+                        <DepartureStatusBadge status={row.status} />
                       </td>
                     </tr>
                   ))}

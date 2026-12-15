@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
@@ -45,9 +46,7 @@ const STATUS_TABS: { key: StatusFilter; label: string }[] = [
   { key: "selesai", label: "Diperiksa / Terkirim" },
 ];
 
-function getInitialStatusFilter(): StatusFilter {
-  if (typeof window === "undefined") return "semua";
-  const param = new URLSearchParams(window.location.search).get("filter");
+function normalizeStatusFilter(param: string | null): StatusFilter {
   if (
     param === "cek-ulang" ||
     param === "dicatat" ||
@@ -59,13 +58,17 @@ function getInitialStatusFilter(): StatusFilter {
   return "semua";
 }
 
-function DataHarianContent({ user }: { user: SijakUser }) {
+function DataHarianContent({
+  user,
+  initialFilter,
+}: {
+  user: SijakUser;
+  initialFilter: StatusFilter;
+}) {
   const [records, setRecords] = useState<KeberangkatanRecord[]>(() =>
     getDepartures()
   );
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>(
-    getInitialStatusFilter
-  );
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialFilter);
   const [trayekFilter, setTrayekFilter] = useState<string>("semua");
   const [searchQuery, setSearchQuery] = useState("");
   const [handoverNote, setHandoverNote] = useState("");
@@ -192,21 +195,26 @@ function DataHarianContent({ user }: { user: SijakUser }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <Reveal variant="drop">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
-              Daftar Data Harian
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              Rekap keberangkatan tercatat beserta stempel waktu server.
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground sm:text-sm">
+            <span>
+              <strong className="font-bold text-foreground tabular-nums">
+                {records.length}
+              </strong>{" "}
+              catatan hari ini
+            </span>
+            {countCekUlang > 0 && (
+              <span className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11px] font-bold text-destructive tabular-nums">
+                {countCekUlang} cek ulang
+              </span>
+            )}
           </div>
 
           <Link
             href="/lapangan/input"
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-umb-navy px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-umb-navy-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white transition-colors hover:bg-umb-navy-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Plus className="size-4" />
             Catat Keberangkatan
@@ -230,45 +238,39 @@ function DataHarianContent({ user }: { user: SijakUser }) {
 
       {/* Panel Serah Terima Shift khusus Danru / Administrator */}
       {canHandover && (
-        <Reveal delay={60}>
-          <Card className="gap-3 border border-umb-navy/25 bg-surface py-4 shadow-xs ring-0">
-            <CardContent className="flex flex-col gap-4 px-5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <ClipboardCheck className="size-4 text-umb-navy" />
-                  <h3 className="text-sm font-bold text-foreground">
-                    Serah Terima Shift Regu
-                  </h3>
-                  <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-umb-navy tabular-nums">
-                    {countDicatat} siap serah terima
+        <Reveal delay={40}>
+          <Card className="gap-3 border border-line bg-surface py-3.5 shadow-2xs ring-0">
+            <CardContent className="flex flex-col gap-3 px-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap items-center gap-2">
+                <ClipboardCheck className="size-4 text-umb-navy" />
+                <h3 className="text-sm font-bold text-foreground">
+                  Serah Terima Shift
+                </h3>
+                <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-umb-navy tabular-nums">
+                  {countDicatat} siap
+                </span>
+                {countCekUlang > 0 && (
+                  <span className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11px] font-bold text-destructive tabular-nums">
+                    {countCekUlang} cek ulang
                   </span>
-                  {countCekUlang > 0 && (
-                    <span className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11px] font-bold text-destructive tabular-nums">
-                      {countCekUlang} perlu dicek dulu
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Tandai akhir shift agar catatan bersih berstatus Siap
-                  Diperiksa oleh Staf Terminal.
-                </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Input
                   value={handoverNote}
                   onChange={(e) => setHandoverNote(e.target.value)}
-                  placeholder="Catatan serah terima (opsional)..."
+                  placeholder="Catatan shift (opsional)"
                   maxLength={120}
-                  className="h-11 rounded-xl border-line bg-surface-muted/50 text-xs sm:w-64"
+                  className="h-10 rounded-xl border-line bg-surface-muted/50 text-xs sm:w-56"
                 />
                 <Button
                   type="button"
                   onClick={handleHandoverShift}
                   disabled={countDicatat === 0}
-                  className="h-11 shrink-0 rounded-xl bg-umb-navy px-4 text-xs font-semibold text-white hover:bg-umb-navy-hover"
+                  className="h-10 shrink-0 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white hover:bg-umb-navy-hover"
                 >
-                  Tandai Serah Terima ({countDicatat})
+                  Serahkan Shift ({countDicatat})
                 </Button>
               </div>
             </CardContent>
@@ -277,8 +279,8 @@ function DataHarianContent({ user }: { user: SijakUser }) {
       )}
 
       {/* Toolbar Filter Status, Trayek & Pencarian */}
-      <Reveal delay={110}>
-        <Card className="gap-4 border border-line bg-surface py-4 shadow-xs ring-0">
+      <Reveal delay={70}>
+        <Card className="gap-4 border border-line bg-surface py-4 shadow-2xs ring-0">
           <CardHeader className="space-y-3 px-5">
             <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
               {STATUS_TABS.map((tab) => {
@@ -640,8 +642,24 @@ function DataHarianContent({ user }: { user: SijakUser }) {
   );
 }
 
+function DataHarianWithParams({ user }: { user: SijakUser }) {
+  const searchParams = useSearchParams();
+  const initialFilter = normalizeStatusFilter(searchParams.get("filter"));
+  return (
+    <DataHarianContent
+      key={initialFilter}
+      user={user}
+      initialFilter={initialFilter}
+    />
+  );
+}
+
 export default function DataHarianPage() {
   const user = usePortalUser();
   if (!user) return null;
-  return <DataHarianContent user={user} />;
+  return (
+    <Suspense fallback={null}>
+      <DataHarianWithParams user={user} />
+    </Suspense>
+  );
 }

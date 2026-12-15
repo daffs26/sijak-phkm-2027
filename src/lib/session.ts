@@ -1,12 +1,14 @@
 import type {
   AppRoute,
   AuthResult,
+  ManagedUser,
   SijakRole,
   SijakSession,
   SijakUser,
 } from "@/types/sijak";
 
 const SESSION_KEY = "sijak_session_v1";
+const MANAGED_USERS_KEY = "sijak_managed_users_v1";
 export const DEMO_PASSWORD = "sijak2026";
 
 export const ROLE_LABELS: Record<SijakRole, string> = {
@@ -182,6 +184,21 @@ export function clearSession(): void {
   window.sessionStorage.removeItem(SESSION_KEY);
 }
 
+function readManagedAccounts(): ManagedUser[] {
+  const fallback = DEMO_ACCOUNTS.map((acc) => ({ ...acc, aktif: true }));
+  if (!isBrowser()) return fallback;
+
+  const raw = window.localStorage.getItem(MANAGED_USERS_KEY);
+  if (!raw) return fallback;
+
+  try {
+    const parsed = JSON.parse(raw) as ManagedUser[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export function authenticateUser(
   identifier: string,
   password: string,
@@ -195,7 +212,8 @@ export function authenticateUser(
     };
   }
 
-  const matchedUser = DEMO_ACCOUNTS.find(
+  const accounts = readManagedAccounts();
+  const matchedUser = accounts.find(
     (acc) =>
       acc.nip.toLowerCase() === normalized ||
       acc.email.toLowerCase() === normalized
@@ -208,6 +226,14 @@ export function authenticateUser(
     };
   }
 
+  if (!matchedUser.aktif) {
+    return {
+      ok: false,
+      message:
+        "Akun Anda sedang dinonaktifkan. Hubungi Administrator Terminal.",
+    };
+  }
+
   const session = saveSession(matchedUser, rememberMe);
   return { ok: true, session };
 }
@@ -216,7 +242,10 @@ export function loginDemoRole(
   role: SijakRole,
   rememberMe: boolean
 ): AuthResult {
-  const matchedUser = DEMO_ACCOUNTS.find((acc) => acc.role === role);
+  const accounts = readManagedAccounts();
+  const matchedUser =
+    accounts.find((acc) => acc.role === role && acc.aktif) ??
+    DEMO_ACCOUNTS.find((acc) => acc.role === role);
   if (!matchedUser) {
     return { ok: false, message: "Akun contoh untuk peran ini belum tersedia." };
   }

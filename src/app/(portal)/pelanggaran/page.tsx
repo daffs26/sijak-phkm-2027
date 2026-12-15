@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Ban,
@@ -108,9 +109,9 @@ interface FormNotice {
   message: string;
 }
 
-function getInitialViolationFilter(): "Semua" | StatusSanksi {
-  if (typeof window === "undefined") return "Semua";
-  const param = new URLSearchParams(window.location.search).get("status");
+function normalizeViolationFilter(
+  param: string | null
+): "Semua" | StatusSanksi {
   if (
     param === "Sanksi Aktif" ||
     param === "Temuan Rekap" ||
@@ -121,7 +122,13 @@ function getInitialViolationFilter(): "Semua" | StatusSanksi {
   return "Semua";
 }
 
-function PelanggaranContent({ user }: { user: SijakUser }) {
+function PelanggaranContent({
+  user,
+  initialFilter,
+}: {
+  user: SijakUser;
+  initialFilter: "Semua" | StatusSanksi;
+}) {
   const [master] = useState(() => getMasterData());
   const [records, setRecords] = useState<PelanggaranRecord[]>(() =>
     getViolations()
@@ -139,7 +146,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
   const [listNotice, setListNotice] = useState<string | null>(null);
 
   const [statusFilter, setStatusFilter] = useState<"Semua" | StatusSanksi>(
-    getInitialViolationFilter
+    initialFilter
   );
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -315,27 +322,28 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
       : 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <Reveal variant="drop">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
-              Pelanggaran & Sanksi Armada
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              Catat temuan lapangan, pantau sebaran per jalur, dan kelola masa
-              larangan narik 1 sampai 7 hari.
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            <strong className="font-bold text-foreground tabular-nums">
+              {metrics.totalTemuan}
+            </strong>{" "}
+            temuan hari ini &middot;{" "}
+            <strong className="font-bold text-destructive tabular-nums">
+              {metrics.sanksiAktif}
+            </strong>{" "}
+            sanksi aktif
+          </p>
 
           <Button
             variant="outline"
             nativeButton={false}
             render={<Link href="/laporan" />}
-            className="h-10 w-full justify-center rounded-full border-line bg-surface px-4 text-xs font-semibold text-foreground shadow-2xs hover:bg-surface-muted sm:w-auto"
+            className="h-9 justify-center rounded-full border-line bg-surface px-4 text-xs font-semibold text-foreground hover:bg-surface-muted"
           >
             <FileText className="mr-1.5 size-3.5 text-umb-navy" />
-            Lihat di Laporan UPTAJ
+            Laporan UPTAJ
           </Button>
         </div>
       </Reveal>
@@ -344,8 +352,8 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
       <Reveal variant="rise" delay={30}>
         <section aria-label="Ringkasan pelanggaran hari ini">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <Card className="h-full border-transparent bg-gradient-to-br from-umb-navy to-[#0652A8] py-4 text-white shadow-xs ring-0">
-              <CardContent className="flex flex-col justify-between gap-3 px-4 sm:px-5">
+            <Card className="h-full border-umb-navy bg-umb-navy py-4 text-white shadow-2xs ring-0">
+              <CardContent className="flex flex-col justify-between gap-2 px-4 sm:px-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-white/85">
@@ -360,7 +368,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                       </span>
                     </div>
                   </div>
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-umb-navy shadow-xs">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-umb-navy">
                     <ShieldAlert className="size-4" />
                   </div>
                 </div>
@@ -370,8 +378,8 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
               </CardContent>
             </Card>
 
-            <Card className="h-full border border-line bg-surface py-4 text-foreground shadow-xs ring-0">
-              <CardContent className="flex flex-col justify-between gap-3 px-4 sm:px-5">
+            <Card className="h-full border border-line bg-surface py-4 text-foreground shadow-2xs ring-0">
+              <CardContent className="flex flex-col justify-between gap-2 px-4 sm:px-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-muted-foreground">
@@ -401,14 +409,14 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                 </div>
                 <p className="text-[11px] font-medium text-muted-foreground">
                   {metrics.totalHariSkorsAktif > 0
-                    ? `Akumulasi ${metrics.totalHariSkorsAktif} hari larangan narik`
-                    : "Tidak ada unit yang diskors"}
+                    ? `${metrics.totalHariSkorsAktif} hari skors berjalan`
+                    : "Tidak ada skors"}
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="h-full border border-line bg-surface py-4 text-foreground shadow-xs ring-0">
-              <CardContent className="flex flex-col justify-between gap-3 px-4 sm:px-5">
+            <Card className="h-full border border-line bg-surface py-4 text-foreground shadow-2xs ring-0">
+              <CardContent className="flex flex-col justify-between gap-2 px-4 sm:px-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-muted-foreground">
@@ -431,13 +439,13 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                   </div>
                 </div>
                 <p className="text-[11px] font-medium text-muted-foreground">
-                  Teguran langsung tanpa skors
+                  Teguran tanpa skors
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="h-full border border-line bg-surface py-4 text-foreground shadow-xs ring-0">
-              <CardContent className="flex flex-col justify-between gap-3 px-4 sm:px-5">
+            <Card className="h-full border border-line bg-surface py-4 text-foreground shadow-2xs ring-0">
+              <CardContent className="flex flex-col justify-between gap-2 px-4 sm:px-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-xs font-semibold text-muted-foreground">
@@ -460,7 +468,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                   </div>
                 </div>
                 <p className="text-[11px] font-medium text-muted-foreground">
-                  Sudah kembali beroperasi normal
+                  Beroperasi normal
                 </p>
               </CardContent>
             </Card>
@@ -471,16 +479,12 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Kolom Kiri: Form Pencatatan Temuan */}
         <Reveal variant="rise" delay={60} className="lg:col-span-5">
-          <Card className="border border-line bg-surface py-5 shadow-xs ring-0">
-            <CardHeader className="border-b border-line/70 px-5 pb-4">
+          <Card className="border border-line bg-surface py-5 shadow-2xs ring-0">
+            <CardHeader className="border-b border-line/70 px-5 pb-3.5">
               <CardTitle className="flex items-center gap-2 text-base font-bold text-foreground">
                 <ShieldAlert className="size-4 text-umb-navy" />
                 Catat Temuan Baru
               </CardTitle>
-              <p className="text-xs text-muted-foreground">
-                Pilih unit Jaklingko untuk melihat riwayat pelanggaran hari ini
-                sebelum menentukan tindak lanjut.
-              </p>
             </CardHeader>
 
             <CardContent className="px-5 pt-4">
@@ -978,8 +982,24 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
   );
 }
 
+function PelanggaranWithParams({ user }: { user: SijakUser }) {
+  const searchParams = useSearchParams();
+  const initialFilter = normalizeViolationFilter(searchParams.get("status"));
+  return (
+    <PelanggaranContent
+      key={initialFilter}
+      user={user}
+      initialFilter={initialFilter}
+    />
+  );
+}
+
 export default function PelanggaranPage() {
   const user = usePortalUser();
   if (!user) return null;
-  return <PelanggaranContent user={user} />;
+  return (
+    <Suspense fallback={null}>
+      <PelanggaranWithParams user={user} />
+    </Suspense>
+  );
 }

@@ -349,6 +349,18 @@ function writeStorage<T>(key: string, data: T): void {
   memoryCache.set(key, data);
   if (!isBrowser()) return;
   window.localStorage.setItem(key, JSON.stringify(data));
+  window.dispatchEvent(new Event("sijak-store-change"));
+}
+
+export function subscribeSijakStore(callback: () => void): () => void {
+  if (!isBrowser()) return () => {};
+  const handleStorage = () => callback();
+  window.addEventListener("sijak-store-change", handleStorage);
+  window.addEventListener("storage", handleStorage);
+  return () => {
+    window.removeEventListener("sijak-store-change", handleStorage);
+    window.removeEventListener("storage", handleStorage);
+  };
 }
 
 export function timeStringToMinutes(timeStr: string): number | null {

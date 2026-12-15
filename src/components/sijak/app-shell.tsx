@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -49,13 +50,25 @@ import {
   getSession,
   loginDemoRole,
 } from "@/lib/session";
+import {
+  getDepartures,
+  getViolations,
+  subscribeSijakStore,
+} from "@/lib/sijak-store";
 import { useIsClient } from "@/lib/use-is-client";
 import type {
   AppRoute,
+  KeberangkatanRecord,
+  PelanggaranRecord,
   SijakRole,
   SijakSession,
   SijakUser,
 } from "@/types/sijak";
+
+const EMPTY_DEPARTURES: KeberangkatanRecord[] = [];
+const EMPTY_VIOLATIONS: PelanggaranRecord[] = [];
+const getServerDepartures = () => EMPTY_DEPARTURES;
+const getServerViolations = () => EMPTY_VIOLATIONS;
 
 const PortalUserContext = createContext<SijakUser | null>(null);
 
@@ -132,6 +145,42 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const user = session?.user ?? null;
   const currentRoute = resolveRoute(pathname);
   const title = ROUTE_TITLES[currentRoute];
+
+  const departures = useSyncExternalStore(
+    subscribeSijakStore,
+    getDepartures,
+    getServerDepartures
+  );
+  const violations = useSyncExternalStore(
+    subscribeSijakStore,
+    getViolations,
+    getServerViolations
+  );
+
+  const liveBadgeCounts = useMemo<Partial<Record<AppRoute, number>>>(() => {
+    if (!user) return {};
+    const cekUlangCount = departures.filter(
+      (d) => d.status === "Cek Ulang"
+    ).length;
+    const danruPendingCount = departures.filter(
+      (d) => d.status === "Dicatat"
+    ).length;
+    const pemeriksaanCount = departures.filter(
+      (d) => d.status === "Siap Diperiksa" || d.status === "Dicatat"
+    ).length;
+    const sanksiAktifCount = violations.filter(
+      (v) => v.statusSanksi === "Sanksi Aktif"
+    ).length;
+
+    return {
+      "/data-harian":
+        user.role === "danru"
+          ? cekUlangCount + danruPendingCount
+          : cekUlangCount,
+      "/pemeriksaan": pemeriksaanCount,
+      "/pelanggaran": sanksiAktifCount,
+    };
+  }, [user, departures, violations]);
 
   const allowedMenu = useMemo(() => {
     if (!user) return [];
@@ -278,10 +327,10 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       {/* Sidebar Desktop */}
       <aside
         className={`hidden md:flex md:shrink-0 md:p-3 ${
-          collapsed ? "md:w-[96px]" : "md:w-[272px]"
-        } transition-[width] duration-200 ease-out`}
+          collapsed ? "md:w-[80px]" : "md:w-[248px]"
+        } transition-[width] duration-200 ease-out motion-reduce:transition-none`}
       >
-        <div className="sticky top-3 flex h-[calc(100vh-1.5rem)] w-full flex-col justify-between rounded-2xl border border-line bg-surface p-3 shadow-xs">
+        <div className="sticky top-3 flex h-[calc(100vh-1.5rem)] w-full flex-col justify-between rounded-2xl border border-line bg-surface p-3 shadow-2xs">
           <div>
             <div
               className={`flex items-center border-b border-line pb-3 ${
@@ -337,6 +386,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             <nav aria-label="Menu utama" className="mt-4 space-y-1">
               {allowedMenu.map((item) => {
                 const isActive = currentRoute === item.href;
+                const badgeCount = liveBadgeCounts[item.href] ?? 0;
 
                 return (
                   <Link
@@ -361,7 +411,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                     >
                       <NavIcon
                         iconKey={item.icon}
-                        className={`size-4 shrink-0 transition-transform duration-150 group-hover:scale-110 ${
+                        className={`size-4 shrink-0 transition-colors duration-150 ${
                           isActive
                             ? "text-umb-navy"
                             : "text-muted-foreground group-hover:text-foreground"
@@ -370,7 +420,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                       {!collapsed && <span>{item.label}</span>}
                     </span>
 
-                    {!collapsed && item.badgeCount && item.badgeCount > 0 && (
+                    {!collapsed && badgeCount > 0 && (
                       <span
                         className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold transition-colors duration-150 ${
                           isActive
@@ -378,11 +428,11 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                             : "bg-accent text-umb-navy"
                         }`}
                       >
-                        {item.badgeCount}
+                        {badgeCount}
                       </span>
                     )}
 
-                    {collapsed && item.badgeCount && item.badgeCount > 0 && (
+                    {collapsed && badgeCount > 0 && (
                       <span
                         aria-hidden="true"
                         className="absolute top-2 right-2.5 size-2 rounded-full bg-umb-cyan"
@@ -411,8 +461,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col pb-28 md:pb-8">
-        <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur-sm">
-          <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
+        <header className="sticky top-0 z-20 border-b border-line/80 bg-surface/95 backdrop-blur-sm">
+          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:h-15 sm:px-6">
             <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               <Link
                 href="/beranda"
@@ -423,30 +473,28 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               >
                 <Bus className="size-4" />
               </Link>
-              <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <h1 className="truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
                   {title}
                 </h1>
-                <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
-                  {user.terminal}
-                  {user.shift ? ` · ${user.shift}` : ""}
-                </p>
+                {user.shift && (
+                  <span className="hidden rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground sm:inline-flex">
+                    {user.shift}
+                  </span>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-2.5">
               {/* Role switcher muncul dari tablet (md) hingga desktop */}
-              <div className="hidden items-center gap-2 md:flex">
-                <span className="hidden text-[11px] font-medium text-muted-foreground lg:inline">
-                  Lihat sebagai:
-                </span>
+              <div className="hidden md:block">
                 <SijakDropdown<SijakRole>
                   size="sm"
                   align="right"
                   ariaLabel="Ganti peran pratinjau"
                   value={user.role}
                   onChange={handleSwitchRole}
-                  className="w-44 lg:w-48"
+                  className="w-44"
                   options={ROLE_OPTIONS}
                 />
               </div>
@@ -502,18 +550,16 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Chip Profil Desktop/Tablet */}
-              <div className="hidden items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-1.5 md:flex">
+              <div
+                title={`${user.nama} · ${ROLE_LABELS[user.role]}`}
+                className="hidden items-center gap-2 rounded-full border border-line bg-surface py-1 pr-3 pl-1 md:flex"
+              >
                 <div className="flex size-7 items-center justify-center rounded-full bg-umb-navy text-xs font-bold text-white">
                   {user.nama.charAt(0).toUpperCase()}
                 </div>
-                <div className="leading-tight">
-                  <p className="text-xs font-semibold text-foreground">
-                    {user.nama}
-                  </p>
-                  <p className="text-[11px] text-umb-navy">
-                    {ROLE_LABELS[user.role]}
-                  </p>
-                </div>
+                <span className="max-w-32 truncate text-xs font-semibold text-foreground">
+                  {user.nama}
+                </span>
               </div>
 
               {/* Avatar Profil Mobile (membuka drawer peran & menu lengkap) */}
@@ -529,7 +575,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 md:py-6">
           {isAuthorized ? (
             <PortalUserContext.Provider value={user}>
               <div key={user.role}>{children}</div>
@@ -566,6 +612,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex max-w-md items-center justify-around gap-1">
           {bottomTabs.map((item) => {
             const isActive = currentRoute === item.href;
+            const badgeCount = liveBadgeCounts[item.href] ?? 0;
 
             return (
               <Link
@@ -582,7 +629,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               >
                 <NavIcon iconKey={item.icon} className="size-4" />
                 <span className="truncate">{item.shortLabel}</span>
-                {item.badgeCount && item.badgeCount > 0 && (
+                {badgeCount > 0 && (
                   <span
                     aria-hidden="true"
                     className="absolute top-1.5 right-3 size-2 rounded-full bg-umb-cyan"
@@ -680,6 +727,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               <div className="space-y-2">
                 {allowedMenu.map((item) => {
                   const isActive = currentRoute === item.href;
+                  const badgeCount = liveBadgeCounts[item.href] ?? 0;
                   return (
                     <Link
                       key={item.href}
@@ -709,9 +757,9 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        {item.badgeCount && item.badgeCount > 0 && (
+                        {badgeCount > 0 && (
                           <span className="rounded-full bg-umb-navy px-2 py-0.5 text-[11px] font-bold text-white">
-                            {item.badgeCount}
+                            {badgeCount}
                           </span>
                         )}
                         <ArrowRight className="size-4 text-muted-foreground" />

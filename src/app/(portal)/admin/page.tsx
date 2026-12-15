@@ -30,7 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ROLE_LABELS } from "@/lib/session";
+import { DEMO_PASSWORD, ROLE_LABELS } from "@/lib/session";
 import {
   STANDARD_JAKLINGKO_CAPACITY,
   ZONA_LABELS,
@@ -165,6 +165,21 @@ function AdminContent({ user }: { user: SijakUser }) {
       return;
     }
 
+    const dupNip = users.some(
+      (u) => u.nip.toLowerCase() === newNip.trim().toLowerCase()
+    );
+    const dupEmail = users.some(
+      (u) => u.email.toLowerCase() === newEmail.trim().toLowerCase()
+    );
+    if (dupNip || dupEmail) {
+      setBanner({
+        type: "error",
+        title: "NIP atau email sudah terdaftar",
+        message: "Gunakan NIP dan email dinas yang belum terdaftar di sistem.",
+      });
+      return;
+    }
+
     const updated = addManagedUser({
       nip: newNip.trim(),
       nama: newNama.trim(),
@@ -189,7 +204,7 @@ function AdminContent({ user }: { user: SijakUser }) {
     setBanner({
       type: "success",
       title: "Akun petugas berhasil ditambahkan",
-      message: `Hak akses disetel sebagai ${ROLE_LABELS[newRole]}.`,
+      message: `Hak akses ${ROLE_LABELS[newRole]} aktif dan bisa langsung masuk memakai sandi awal: ${DEMO_PASSWORD}.`,
     });
   }
 
@@ -213,7 +228,7 @@ function AdminContent({ user }: { user: SijakUser }) {
     setBanner({
       type: "success",
       title: "Sandi akun direset",
-      message: `Sandi sementara untuk ${target.nama} siap diberikan melalui pos admin terminal.`,
+      message: `Sandi untuk ${target.nama} disetel ulang ke sandi sementara (${DEMO_PASSWORD}).`,
     });
   }
 
@@ -385,73 +400,51 @@ function AdminContent({ user }: { user: SijakUser }) {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-4 sm:space-y-5">
       <Reveal variant="drop" delay={0}>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Kelola Admin Terminal
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Atur akun petugas, data master armada, rute, shelter, serta
-            pengganti shift harian.
-          </p>
-        </div>
-      </Reveal>
-
-      <Reveal variant="rise" delay={30}>
-        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-          <Card className="rounded-2xl border-umb-navy bg-umb-navy text-white shadow-none">
-            <CardContent className="p-4">
-              <p className="text-xs text-white/80">Akun Aktif</p>
-              <p className="mt-1.5 text-2xl font-bold tabular-nums">
+        <Card className="rounded-2xl border-line bg-surface py-0 shadow-2xs">
+          <CardContent className="grid grid-cols-2 divide-y divide-line p-0 md:grid-cols-4 md:divide-x md:divide-y-0">
+            <div className="p-4">
+              <p className="text-xs font-medium text-muted-foreground">
+                Akun Aktif
+              </p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-umb-navy">
                 <AnimatedMetricText value={String(activeUsersCount)} />
               </p>
-              <p className="mt-0.5 text-[11px] text-white/75">
-                dari {users.length} akun terdaftar
-              </p>
-            </CardContent>
-          </Card>
+            </div>
 
-          <Card className="rounded-2xl border-line bg-surface shadow-none">
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Master Armada</p>
-              <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">
+            <div className="p-4">
+              <p className="text-xs font-medium text-muted-foreground">
+                Master Armada
+              </p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
                 <AnimatedMetricText value={String(master.armada.length)} />
               </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                unit Jaklingko aktif
-              </p>
-            </CardContent>
-          </Card>
+            </div>
 
-          <Card className="rounded-2xl border-line bg-surface shadow-none">
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Rute & Shelter</p>
-              <p className="mt-1.5 text-2xl font-bold tabular-nums text-umb-navy">
+            <div className="p-4">
+              <p className="text-xs font-medium text-muted-foreground">
+                Rute & Shelter
+              </p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
                 <AnimatedMetricText
                   value={`${master.trayek.length} / ${master.shelter.length}`}
                 />
               </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                rute resmi & titik pos
-              </p>
-            </CardContent>
-          </Card>
+            </div>
 
-          <Card className="rounded-2xl border-line bg-surface shadow-none">
-            <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Pengganti Shift</p>
-              <p className="mt-1.5 text-2xl font-bold tabular-nums text-foreground">
+            <div className="p-4">
+              <p className="text-xs font-medium text-muted-foreground">
+                Pengganti Shift
+              </p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
                 <AnimatedMetricText value={String(activeReplacementsCount)} />
               </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                penugasan aktif hari ini
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+          </CardContent>
+        </Card>
       </Reveal>
-
+    
       <Reveal variant="rise" delay={50}>
         <div
           role="tablist"
