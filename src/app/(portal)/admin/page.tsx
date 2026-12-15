@@ -128,6 +128,7 @@ function AdminContent({ user }: { user: SijakUser }) {
   const [repShelter, setRepShelter] = useState("Shelter Timur 1");
 
   const [confirmReset, setConfirmReset] = useState(false);
+  const [showMobileForm, setShowMobileForm] = useState(false);
 
   const trayekOptions: DropdownOption[] = useMemo(
     () =>
@@ -201,6 +202,7 @@ function AdminContent({ user }: { user: SijakUser }) {
     setNewNama("");
     setNewEmail("");
     setNewJabatan("");
+    setShowMobileForm(false);
     setBanner({
       type: "success",
       title: "Akun petugas berhasil ditambahkan",
@@ -261,6 +263,7 @@ function AdminContent({ user }: { user: SijakUser }) {
     });
     setMaster(updated);
     setArmadaNopol("");
+    setShowMobileForm(false);
     setBanner({
       type: "success",
       title: "Armada ditambahkan ke master",
@@ -299,6 +302,7 @@ function AdminContent({ user }: { user: SijakUser }) {
     setTrayekKode("");
     setTrayekRute("");
     setTrayekJeda("5");
+    setShowMobileForm(false);
     setBanner({
       type: "success",
       title: "Rute baru ditambahkan",
@@ -324,6 +328,7 @@ function AdminContent({ user }: { user: SijakUser }) {
     });
     setMaster(updated);
     setShelterNama("");
+    setShowMobileForm(false);
     setBanner({
       type: "success",
       title: "Shelter baru ditambahkan",
@@ -361,6 +366,7 @@ function AdminContent({ user }: { user: SijakUser }) {
     setReplacements(updated);
     setRepAsli("");
     setRepPengganti("");
+    setShowMobileForm(false);
     setBanner({
       type: "success",
       title: "Penugasan pengganti disimpan",
@@ -393,10 +399,10 @@ function AdminContent({ user }: { user: SijakUser }) {
   }
 
   const tabs: Array<{ id: AdminTab; label: string; icon: typeof Users }> = [
-    { id: "pengguna", label: "Pengguna & Peran", icon: Users },
+    { id: "pengguna", label: "Pengguna", icon: Users },
     { id: "master", label: "Data Master", icon: Database },
-    { id: "shift", label: "Shift & Pengganti", icon: CalendarClock },
-    { id: "profil", label: "Profil & Reset", icon: UserCheck },
+    { id: "shift", label: "Shift", icon: CalendarClock },
+    { id: "profil", label: "Profil", icon: UserCheck },
   ];
 
   return (
@@ -462,6 +468,7 @@ function AdminContent({ user }: { user: SijakUser }) {
                 aria-selected={active}
                 onClick={() => {
                   setActiveTab(tab.id);
+                  setShowMobileForm(false);
                   setBanner(null);
                 }}
                 className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${
@@ -499,7 +506,11 @@ function AdminContent({ user }: { user: SijakUser }) {
 
       {activeTab === "pengguna" && (
         <div className="grid gap-5 lg:grid-cols-12">
-          <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-5">
+          <Card
+            className={`min-w-0 rounded-2xl border-line bg-surface shadow-2xs lg:col-span-5 ${
+              showMobileForm ? "block" : "hidden lg:block"
+            }`}
+          >
             <CardHeader className="border-b border-line/70 pb-4">
               <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
                 <UserPlus className="h-4 w-4 text-umb-navy" />
@@ -588,19 +599,32 @@ function AdminContent({ user }: { user: SijakUser }) {
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-7">
-            <CardHeader className="border-b border-line/70 pb-4">
+          <Card className="min-w-0 rounded-2xl border-line bg-surface shadow-2xs lg:col-span-7">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-line/70 pb-4">
               <CardTitle className="text-base font-semibold text-foreground">
                 Daftar Akun Petugas ({users.length})
               </CardTitle>
+              <Button
+                type="button"
+                size="sm"
+                variant={showMobileForm ? "outline" : "default"}
+                onClick={() => setShowMobileForm((prev) => !prev)}
+                className={`h-9 rounded-full px-3.5 text-xs font-semibold lg:hidden ${
+                  showMobileForm
+                    ? "border-line bg-surface text-foreground"
+                    : "bg-umb-navy text-white hover:bg-umb-navy-hover"
+                }`}
+              >
+                {showMobileForm ? "Tutup Form" : "+ Akun"}
+              </Button>
             </CardHeader>
-            <CardContent className="space-y-3 pt-4">
+            <CardContent className="divide-y divide-line pt-2">
               {users.map((u) => (
                 <div
                   key={u.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-line bg-background/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2.5 py-3.5 first:pt-2 last:pb-1 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="space-y-1">
+                  <div className="space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-foreground">
                         {u.nama}
@@ -620,7 +644,7 @@ function AdminContent({ user }: { user: SijakUser }) {
                       {ROLE_LABELS[u.role]} · NIP{" "}
                       <span className="tabular-nums">{u.nip}</span>
                     </p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="hidden text-[11px] text-muted-foreground sm:block">
                       {u.email}
                     </p>
                   </div>
@@ -674,7 +698,10 @@ function AdminContent({ user }: { user: SijakUser }) {
                   <button
                     key={sub.id}
                     type="button"
-                    onClick={() => setMasterSubTab(sub.id)}
+                    onClick={() => {
+                      setMasterSubTab(sub.id);
+                      setShowMobileForm(false);
+                    }}
                     className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors ${
                       active
                         ? "bg-umb-navy text-white"
@@ -687,14 +714,18 @@ function AdminContent({ user }: { user: SijakUser }) {
                 );
               })}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="hidden text-xs text-muted-foreground sm:block">
               Data baru langsung tampil di form Catat Keberangkatan & Pelanggaran.
             </p>
           </div>
 
           {masterSubTab === "armada" && (
             <div className="grid gap-5 lg:grid-cols-12">
-              <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-5">
+              <Card
+                className={`min-w-0 rounded-2xl border-line bg-surface shadow-2xs lg:col-span-5 ${
+                  showMobileForm ? "block" : "hidden lg:block"
+                }`}
+              >
                 <CardHeader className="border-b border-line/70 pb-4">
                   <CardTitle className="text-base font-semibold">
                     Tambah Armada Jaklingko
@@ -751,17 +782,30 @@ function AdminContent({ user }: { user: SijakUser }) {
                 </CardContent>
               </Card>
 
-              <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-7">
-                <CardHeader className="border-b border-line/70 pb-4">
+              <Card className="min-w-0 rounded-2xl border-line bg-surface shadow-2xs lg:col-span-7">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-line/70 pb-4">
                   <CardTitle className="text-base font-semibold">
                     Daftar Armada Terdaftar
                   </CardTitle>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={showMobileForm ? "outline" : "default"}
+                    onClick={() => setShowMobileForm((prev) => !prev)}
+                    className={`h-9 rounded-full px-3.5 text-xs font-semibold lg:hidden ${
+                      showMobileForm
+                        ? "border-line bg-surface text-foreground"
+                        : "bg-umb-navy text-white hover:bg-umb-navy-hover"
+                    }`}
+                  >
+                    {showMobileForm ? "Tutup Form" : "+ Armada"}
+                  </Button>
                 </CardHeader>
-                <CardContent className="grid gap-2.5 pt-4 sm:grid-cols-2">
+                <CardContent className="divide-y divide-line pt-2 sm:grid sm:grid-cols-2 sm:gap-2.5 sm:divide-y-0 sm:pt-4">
                   {master.armada.map((a) => (
                     <div
                       key={a.nopol}
-                      className="rounded-xl border border-line bg-background/70 p-3.5"
+                      className="py-3 first:pt-2 last:pb-1 sm:rounded-xl sm:border sm:border-line sm:bg-background/70 sm:p-3.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold tabular-nums text-foreground">
@@ -786,7 +830,11 @@ function AdminContent({ user }: { user: SijakUser }) {
 
           {masterSubTab === "trayek" && (
             <div className="grid gap-5 lg:grid-cols-12">
-              <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-5">
+              <Card
+                className={`min-w-0 rounded-2xl border-line bg-surface shadow-2xs lg:col-span-5 ${
+                  showMobileForm ? "block" : "hidden lg:block"
+                }`}
+              >
                 <CardHeader className="border-b border-line/70 pb-4">
                   <CardTitle className="text-base font-semibold">
                     Tambah Rute Baru
@@ -842,17 +890,30 @@ function AdminContent({ user }: { user: SijakUser }) {
                 </CardContent>
               </Card>
 
-              <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-7">
-                <CardHeader className="border-b border-line/70 pb-4">
+              <Card className="min-w-0 rounded-2xl border-line bg-surface shadow-2xs lg:col-span-7">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-line/70 pb-4">
                   <CardTitle className="text-base font-semibold">
                     Rute Resmi Terminal Pulogadung
                   </CardTitle>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={showMobileForm ? "outline" : "default"}
+                    onClick={() => setShowMobileForm((prev) => !prev)}
+                    className={`h-9 rounded-full px-3.5 text-xs font-semibold lg:hidden ${
+                      showMobileForm
+                        ? "border-line bg-surface text-foreground"
+                        : "bg-umb-navy text-white hover:bg-umb-navy-hover"
+                    }`}
+                  >
+                    {showMobileForm ? "Tutup Form" : "+ Rute"}
+                  </Button>
                 </CardHeader>
-                <CardContent className="space-y-2.5 pt-4">
+                <CardContent className="divide-y divide-line pt-2">
                   {master.trayek.map((t) => (
                     <div
                       key={t.kode}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-line bg-background/70 px-4 py-3"
+                      className="flex items-center justify-between gap-3 py-3 first:pt-2 last:pb-1"
                     >
                       <div>
                         <p className="text-sm font-bold text-umb-navy">
@@ -877,7 +938,11 @@ function AdminContent({ user }: { user: SijakUser }) {
 
           {masterSubTab === "shelter" && (
             <div className="grid gap-5 lg:grid-cols-12">
-              <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-5">
+              <Card
+                className={`min-w-0 rounded-2xl border-line bg-surface shadow-2xs lg:col-span-5 ${
+                  showMobileForm ? "block" : "hidden lg:block"
+                }`}
+              >
                 <CardHeader className="border-b border-line/70 pb-4">
                   <CardTitle className="text-base font-semibold">
                     Tambah Pos Shelter
@@ -922,17 +987,30 @@ function AdminContent({ user }: { user: SijakUser }) {
                 </CardContent>
               </Card>
 
-              <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-7">
-                <CardHeader className="border-b border-line/70 pb-4">
+              <Card className="min-w-0 rounded-2xl border-line bg-surface shadow-2xs lg:col-span-7">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-line/70 pb-4">
                   <CardTitle className="text-base font-semibold">
                     Daftar Shelter Aktif
                   </CardTitle>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={showMobileForm ? "outline" : "default"}
+                    onClick={() => setShowMobileForm((prev) => !prev)}
+                    className={`h-9 rounded-full px-3.5 text-xs font-semibold lg:hidden ${
+                      showMobileForm
+                        ? "border-line bg-surface text-foreground"
+                        : "bg-umb-navy text-white hover:bg-umb-navy-hover"
+                    }`}
+                  >
+                    {showMobileForm ? "Tutup Form" : "+ Shelter"}
+                  </Button>
                 </CardHeader>
-                <CardContent className="space-y-2.5 pt-4">
+                <CardContent className="divide-y divide-line pt-2">
                   {master.shelter.map((s) => (
                     <div
                       key={s.nama}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-line bg-background/70 px-4 py-3"
+                      className="flex items-center justify-between gap-3 py-3 first:pt-2 last:pb-1"
                     >
                       <span className="text-sm font-semibold text-foreground">
                         {s.nama}
@@ -954,7 +1032,11 @@ function AdminContent({ user }: { user: SijakUser }) {
 
       {activeTab === "shift" && (
         <div className="grid gap-5 lg:grid-cols-12">
-          <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-5">
+          <Card
+            className={`min-w-0 rounded-2xl border-line bg-surface shadow-2xs lg:col-span-5 ${
+              showMobileForm ? "block" : "hidden lg:block"
+            }`}
+          >
             <CardHeader className="border-b border-line/70 pb-4">
               <CardTitle className="flex items-center gap-2 text-base font-semibold">
                 <CalendarClock className="h-4 w-4 text-umb-navy" />
@@ -1032,17 +1114,30 @@ function AdminContent({ user }: { user: SijakUser }) {
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-7">
-            <CardHeader className="border-b border-line/70 pb-4">
+          <Card className="min-w-0 rounded-2xl border-line bg-surface shadow-2xs lg:col-span-7">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-line/70 pb-4">
               <CardTitle className="text-base font-semibold">
                 Daftar Pengganti Shift ({replacements.length})
               </CardTitle>
+              <Button
+                type="button"
+                size="sm"
+                variant={showMobileForm ? "outline" : "default"}
+                onClick={() => setShowMobileForm((prev) => !prev)}
+                className={`h-9 rounded-full px-3.5 text-xs font-semibold lg:hidden ${
+                  showMobileForm
+                    ? "border-line bg-surface text-foreground"
+                    : "bg-umb-navy text-white hover:bg-umb-navy-hover"
+                }`}
+              >
+                {showMobileForm ? "Tutup Form" : "+ Pengganti"}
+              </Button>
             </CardHeader>
-            <CardContent className="space-y-3 pt-4">
+            <CardContent className="divide-y divide-line pt-2">
               {replacements.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-col gap-3 rounded-2xl border border-line bg-background/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2.5 py-3.5 first:pt-2 last:pb-1 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1092,7 +1187,7 @@ function AdminContent({ user }: { user: SijakUser }) {
 
       {activeTab === "profil" && (
         <div className="grid gap-5 lg:grid-cols-12">
-          <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-6">
+          <Card className="min-w-0 rounded-2xl border-line bg-surface shadow-none lg:col-span-6">
             <CardHeader className="border-b border-line/70 pb-4">
               <CardTitle className="text-base font-semibold">
                 Profil Akun Aktif
@@ -1132,7 +1227,7 @@ function AdminContent({ user }: { user: SijakUser }) {
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-6">
+          <Card className="min-w-0 rounded-2xl border-line bg-surface shadow-none lg:col-span-6">
             <CardHeader className="border-b border-line/70 pb-4">
               <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
                 <RotateCcw className="h-4 w-4 text-umb-navy" />
@@ -1141,10 +1236,8 @@ function AdminContent({ user }: { user: SijakUser }) {
             </CardHeader>
             <CardContent className="space-y-4 pt-5">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Gunakan tombol ini bila ingin mengembalikan seluruh data
-                simulasi keberangkatan, log pemeriksaan, pelanggaran, master
-                armada, dan jadwal pengganti ke kondisi awal sebelum presentasi
-                atau pengujian ulang.
+                Kembalikan seluruh data simulasi di browser ini ke kondisi
+                awal.
               </p>
 
               {!confirmReset ? (

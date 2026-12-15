@@ -217,7 +217,7 @@ function PemeriksaanContent({
       {/* Ringkasan Antrean + Panel Kirim UPTAJ */}
       <Reveal delay={30}>
         <div className="grid gap-4 lg:grid-cols-12">
-          <Card className="border border-line bg-surface py-3.5 shadow-2xs ring-0 lg:col-span-5">
+          <Card className="min-w-0 border border-line bg-surface py-3.5 shadow-2xs ring-0 lg:col-span-5">
             <CardContent className="grid grid-cols-3 divide-x divide-line px-2 sm:px-3">
               <div className="px-3">
                 <p className="text-[11px] font-medium text-muted-foreground">
@@ -246,7 +246,7 @@ function PemeriksaanContent({
             </CardContent>
           </Card>
 
-          <Card className="border border-line bg-surface py-3.5 shadow-2xs ring-0 lg:col-span-7">
+          <Card className="min-w-0 border border-line bg-surface py-3.5 shadow-2xs ring-0 lg:col-span-7">
             <CardContent className="flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-foreground">
@@ -277,7 +277,7 @@ function PemeriksaanContent({
 
       {/* Antrean Pemeriksaan + Log Status */}
       <div className="grid gap-5 lg:grid-cols-12">
-        <Reveal delay={60} className="lg:col-span-8">
+        <Reveal delay={60} className="min-w-0 lg:col-span-8">
           <Card className="gap-4 border border-line bg-surface py-5 shadow-xs ring-0">
             <CardHeader className="space-y-3 px-5">
               <CardTitle className="text-base font-bold text-foreground">
@@ -305,7 +305,7 @@ function PemeriksaanContent({
               </div>
             </CardHeader>
 
-            <CardContent className="space-y-3 px-5">
+            <CardContent className="divide-y divide-line px-4 sm:px-5">
               {filteredQueue.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-line bg-surface-muted/30 px-4 py-10 text-center">
                   <p className="text-sm font-bold text-foreground">
@@ -326,9 +326,9 @@ function PemeriksaanContent({
                   return (
                     <div
                       key={rec.id}
-                      className="rounded-2xl border border-line bg-surface p-4 transition-colors hover:bg-surface-muted/30"
+                      className="py-3.5 first:pt-0 last:pb-0"
                     >
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-extrabold text-foreground tabular-nums">
@@ -393,7 +393,7 @@ function PemeriksaanContent({
         </Reveal>
 
         {/* Log Riwayat Status */}
-        <Reveal delay={90} className="lg:col-span-4">
+        <Reveal delay={90} className="min-w-0 lg:col-span-4">
           <Card className="gap-3 border border-line bg-surface py-5 shadow-xs ring-0">
             <CardHeader className="flex flex-row items-center gap-2 px-5">
               <History className="size-4 text-umb-navy" />
@@ -402,11 +402,13 @@ function PemeriksaanContent({
               </CardTitle>
             </CardHeader>
 
-            <CardContent className="space-y-3 px-5">
-              {logs.slice(0, 5).map((entry) => (
+            <CardContent className="space-y-3 px-4 sm:px-5">
+              {logs.slice(0, 5).map((entry, idx) => (
                 <div
                   key={entry.id}
-                  className="border-b border-line pb-2.5 last:border-b-0 last:pb-0"
+                  className={`border-b border-line pb-2.5 last:border-b-0 last:pb-0 ${
+                    idx >= 3 ? "hidden md:block" : ""
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-umb-navy">

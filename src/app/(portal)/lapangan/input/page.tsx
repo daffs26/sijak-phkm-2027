@@ -311,7 +311,7 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
 
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-12">
         {/* Form Pencatatan Minimalis: Armada dulu -> Trayek otomatis */}
-        <Reveal delay={40} className="lg:col-span-7">
+        <Reveal delay={40} className="min-w-0 lg:col-span-7">
           <Card className="gap-3 border border-line bg-surface py-4 shadow-2xs ring-0 sm:gap-4 sm:py-5">
             <CardHeader className="hidden flex-row items-center justify-between gap-2 px-5 sm:flex">
               <CardTitle className="text-base font-bold text-foreground">
@@ -383,7 +383,7 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                       htmlFor="input-armada"
                       className="text-xs font-semibold text-foreground"
                     >
-                      Armada (Nopol)
+                      Armada
                     </Label>
                     <SijakDropdown
                       id="input-armada"
@@ -433,7 +433,7 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                       htmlFor="input-shelter"
                       className="text-xs font-semibold text-foreground"
                     >
-                      Shelter Pos
+                      Shelter
                     </Label>
                     <SijakDropdown
                       id="input-shelter"
@@ -457,7 +457,7 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
                         htmlFor="input-jam"
                         className="text-xs font-semibold text-foreground"
                       >
-                        Jam Berangkat
+                        Jam
                       </Label>
                       <button
                         type="button"
@@ -616,7 +616,7 @@ function InputKeberangkatanContent({ user }: { user: SijakUser }) {
         </Reveal>
 
         {/* Kolom Kanan: Pratinjau Visual khusus Desktop + Riwayat Singkat */}
-        <div className="space-y-4 lg:col-span-5">
+        <div className="min-w-0 space-y-4 lg:col-span-5">
           <Reveal delay={80} variant="pop" className="hidden lg:block">
             <Card className="gap-4 border border-line bg-surface py-5 shadow-2xs ring-0">
               <CardHeader className="flex flex-row items-start justify-between gap-2 px-5">

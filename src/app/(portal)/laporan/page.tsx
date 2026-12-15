@@ -76,6 +76,14 @@ function formatFileDateStamp(): string {
   return `${y}${m}${d}`;
 }
 
+function formatShortDateLabel(): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date());
+}
+
 function LaporanContent({ user }: { user: SijakUser }) {
   const [departures] = useState<KeberangkatanRecord[]>(() => getDepartures());
   const [violations] = useState<PelanggaranRecord[]>(() => getViolations());
@@ -88,6 +96,9 @@ function LaporanContent({ user }: { user: SijakUser }) {
     "Semua"
   );
   const [trayekFilter, setTrayekFilter] = useState<string>("Semua");
+  const [mobileTab, setMobileTab] = useState<"armada" | "pelanggaran" | "arsip">(
+    "armada"
+  );
   const [exportMessage, setExportMessage] = useState<string | null>(null);
 
   const trayekOptions: DropdownOption[] = useMemo(
@@ -120,11 +131,14 @@ function LaporanContent({ user }: { user: SijakUser }) {
   const totalTerkirim = filteredDepartures.filter(
     (r) => r.status === "Terkirim"
   ).length;
+  const sentPercent =
+    totalArmada > 0 ? Math.round((totalTerkirim / totalArmada) * 100) : 0;
   const totalSanksiAktif = violations.filter(
     (v) => v.statusSanksi === "Sanksi Aktif"
   ).length;
 
   const todayLabel = useMemo(() => formatTodayLabel(), []);
+  const shortDateLabel = useMemo(() => formatShortDateLabel(), []);
 
   function handleExportCsv() {
     const headers = [
@@ -187,8 +201,290 @@ function LaporanContent({ user }: { user: SijakUser }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 sm:space-y-5">
-      <Reveal variant="drop" delay={0} className="no-print">
+    <div className="mx-auto max-w-6xl space-y-3.5 sm:space-y-5">
+      {/* Tampilan Mobile: Kartu Header Dua-Lapis (selaras Beranda & Pemantauan) + Tab Ringkas */}
+      <Reveal variant="drop" className="no-print md:hidden">
+        <div className="overflow-hidden rounded-2xl border border-umb-navy/15 bg-surface shadow-[0_10px_26px_-14px_rgba(2,44,104,0.25)]">
+          <div className="bg-gradient-to-br from-[#022C68] via-[#03367D] to-[#0548A3] px-4 py-3.5 text-white">
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-white/75">
+                  Rekap UPTAJ &middot; {shortDateLabel}
+                </p>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="text-3xl leading-none font-extrabold tracking-tight tabular-nums">
+                    <AnimatedMetricText value={String(totalArmada)} />
+                  </span>
+                  <span className="text-[11px] font-medium text-white/80">
+                    unit tercatat
+                  </span>
+                </div>
+              </div>
+
+              <div className="min-w-[104px] shrink-0 rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2 text-right">
+                <p className="text-[10px] font-medium text-white/75">
+                  Terkirim
+                </p>
+                <p className="mt-0.5 text-base font-extrabold text-white tabular-nums">
+                  {sentPercent}%
+                </p>
+                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                  <div
+                    style={{ width: `${sentPercent}%` }}
+                    className="h-full rounded-full bg-umb-cyan"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 divide-x divide-line bg-surface">
+            <div className="min-w-0 px-3 py-2.5">
+              <p className="truncate text-[11px] font-medium text-muted-foreground">
+                Penumpang
+              </p>
+              <p className="mt-0.5 text-base font-extrabold text-foreground tabular-nums">
+                <AnimatedMetricText value={String(totalPenumpang)} />
+              </p>
+            </div>
+            <div className="min-w-0 px-3 py-2.5">
+              <p className="truncate text-[11px] font-medium text-muted-foreground">
+                Terkirim
+              </p>
+              <p className="mt-0.5 text-base font-extrabold text-umb-navy tabular-nums">
+                <AnimatedMetricText value={String(totalTerkirim)} />
+              </p>
+            </div>
+            <div className="min-w-0 px-3 py-2.5">
+              <p className="truncate text-[11px] font-medium text-muted-foreground">
+                Sanksi Aktif
+              </p>
+              <p
+                className={`mt-0.5 text-base font-extrabold tabular-nums ${
+                  totalSanksiAktif > 0 ? "text-destructive" : "text-foreground"
+                }`}
+              >
+                <AnimatedMetricText value={String(totalSanksiAktif)} />
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 border-t border-line bg-background/60 p-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleExportCsv}
+              disabled={filteredDepartures.length === 0}
+              className="h-10 rounded-xl border-line bg-surface text-xs font-semibold text-foreground hover:bg-surface-muted"
+            >
+              <FileSpreadsheet className="mr-1.5 size-3.5 text-umb-navy" />
+              Unduh CSV
+            </Button>
+            <Button
+              type="button"
+              onClick={handlePrintPdf}
+              className="h-10 rounded-xl bg-umb-navy text-xs font-semibold text-white hover:bg-umb-navy-hover"
+            >
+              <Printer className="mr-1.5 size-3.5" />
+              Cetak PDF
+            </Button>
+          </div>
+        </div>
+      </Reveal>
+
+      {exportMessage && (
+        <Alert className="no-print rounded-2xl border-umb-navy/20 bg-accent/60 text-umb-navy">
+          <CheckCircle2 className="h-4 w-4 text-umb-navy" />
+          <AlertDescription className="font-medium">
+            {exportMessage}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Navigasi Tab Mobile + Filter Ringkas */}
+      <div className="space-y-3 no-print md:hidden">
+        <div className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-surface p-1">
+          <button
+            type="button"
+            onClick={() => setMobileTab("armada")}
+            className={`min-h-10 rounded-xl px-2 text-xs font-semibold transition-colors ${
+              mobileTab === "armada"
+                ? "bg-umb-navy text-white"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Armada ({filteredDepartures.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab("pelanggaran")}
+            className={`min-h-10 rounded-xl px-2 text-xs font-semibold transition-colors ${
+              mobileTab === "pelanggaran"
+                ? "bg-umb-navy text-white"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Sanksi ({violations.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab("arsip")}
+            className={`min-h-10 rounded-xl px-2 text-xs font-semibold transition-colors ${
+              mobileTab === "arsip"
+                ? "bg-umb-navy text-white"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Arsip ({submissions.length})
+          </button>
+        </div>
+
+        {mobileTab === "armada" && (
+          <div className="grid grid-cols-2 gap-2">
+            <SijakDropdown
+              size="sm"
+              value={statusFilter}
+              onChange={(val) =>
+                setStatusFilter(val as "Semua" | DepartureStatus)
+              }
+              options={STATUS_OPTIONS}
+              placeholder="Status"
+              ariaLabel="Filter status laporan"
+            />
+            <SijakDropdown
+              size="sm"
+              align="right"
+              value={trayekFilter}
+              onChange={setTrayekFilter}
+              options={trayekOptions}
+              placeholder="Rute"
+              ariaLabel="Filter rute laporan"
+            />
+          </div>
+        )}
+
+        <Card className="overflow-hidden rounded-2xl border border-line bg-surface py-0 shadow-2xs ring-0">
+          <CardContent className="p-4">
+            {mobileTab === "armada" &&
+              (filteredDepartures.length === 0 ? (
+                <p className="py-8 text-center text-xs text-muted-foreground">
+                  Tidak ada data pada filter ini.
+                </p>
+              ) : (
+                <div className="divide-y divide-line">
+                  {filteredDepartures.map((rec) => (
+                    <div key={rec.id} className="py-3 first:pt-0 last:pb-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate text-xs font-bold text-foreground tabular-nums">
+                            {rec.armadaNopol}
+                          </span>
+                          <span className="shrink-0 rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-bold text-umb-navy">
+                            {rec.trayekKode}
+                          </span>
+                        </div>
+                        <DepartureStatusBadge status={rec.status} />
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                        <span className="truncate">
+                          {rec.shelterNama} &middot; {rec.jamAktual}
+                        </span>
+                        <span className="shrink-0 font-bold text-foreground tabular-nums">
+                          {rec.jumlahPenumpang} org
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+
+            {mobileTab === "pelanggaran" &&
+              (violations.length === 0 ? (
+                <p className="py-8 text-center text-xs text-muted-foreground">
+                  Nihil pelanggaran hari ini.
+                </p>
+              ) : (
+                <div className="divide-y divide-line">
+                  {violations.map((v) => (
+                    <div key={v.id} className="py-3 first:pt-0 last:pb-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate text-xs font-bold text-foreground tabular-nums">
+                            {v.armadaNopol}
+                          </span>
+                          <span className="shrink-0 text-[11px] font-bold text-umb-navy">
+                            {v.trayekKode}
+                          </span>
+                        </div>
+                        <SanctionStatusBadge status={v.statusSanksi} />
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                        <span className="truncate text-foreground">
+                          {v.kategori}
+                        </span>
+                        <span className="shrink-0 font-semibold tabular-nums">
+                          {v.penetapanSanksi
+                            ? `Skors ${v.lamaHariSanksi}h`
+                            : v.waktuCatat}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ))}
+
+            {mobileTab === "arsip" && (
+              <div className="space-y-3">
+                {submissions.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-muted-foreground">
+                    Belum ada arsip terkirim.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-line">
+                    {submissions.map((sub) => (
+                      <div key={sub.id} className="py-3 first:pt-0 last:pb-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-foreground tabular-nums">
+                            {sub.tanggal} &middot; {sub.waktuKirim}
+                          </span>
+                          <span className="shrink-0 rounded-full bg-umb-navy px-2 py-0.5 text-[10px] font-semibold text-white">
+                            Terkirim
+                          </span>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                          <span className="truncate">{sub.pengirim}</span>
+                          <span className="shrink-0 font-semibold text-foreground tabular-nums">
+                            {sub.jumlahArmada} unit &middot;{" "}
+                            {sub.totalPenumpang} org
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {(user.role === "staf_terminal" ||
+                  user.role === "administrator") && (
+                  <Link
+                    href="/pemeriksaan"
+                    className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-line bg-background text-xs font-semibold text-umb-navy transition-colors hover:bg-accent"
+                  >
+                    <Send className="size-3.5" />
+                    Kirim Batch di Pemeriksaan
+                  </Link>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Toolbar Desktop (Tablet/Desktop) */}
+      <Reveal
+        variant="drop"
+        delay={0}
+        className="no-print hidden md:block"
+      >
         <Card className="rounded-2xl border-line bg-surface shadow-2xs">
           <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="grid flex-1 gap-2.5 sm:grid-cols-2 lg:max-w-md">
@@ -248,16 +544,8 @@ function LaporanContent({ user }: { user: SijakUser }) {
         </Card>
       </Reveal>
 
-      {exportMessage && (
-        <Alert className="no-print rounded-2xl border-umb-navy/20 bg-accent/60 text-umb-navy">
-          <CheckCircle2 className="h-4 w-4 text-umb-navy" />
-          <AlertDescription className="font-medium">
-            {exportMessage}
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <Reveal variant="rise" delay={60}>
+      {/* Lembar Laporan Resmi UPTAJ (Desktop & Print PDF) */}
+      <Reveal variant="rise" delay={60} className="hidden md:block print:block">
         <Card className="rounded-2xl border-line bg-surface shadow-none print:border-none print:shadow-none">
           <CardHeader className="border-b border-line pb-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -273,7 +561,7 @@ function LaporanContent({ user }: { user: SijakUser }) {
                   Rute: {trayekFilter}
                 </p>
               </div>
-              <div className="rounded-xl border border-line bg-background px-3.5 py-2 text-xs">
+              <div className="hidden rounded-xl border border-line bg-background px-3.5 py-2 text-xs md:block print:block">
                 <p className="font-semibold text-foreground">{user.nama}</p>
                 <p className="text-muted-foreground">
                   {user.jabatan} · NIP {user.nip}
@@ -281,34 +569,34 @@ function LaporanContent({ user }: { user: SijakUser }) {
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-xl border border-umb-navy bg-umb-navy p-3.5 text-white">
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+              <div className="rounded-xl border border-umb-navy bg-umb-navy p-3 text-white sm:p-3.5">
                 <p className="text-[11px] text-white/80">Armada Rekap</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums">
+                <p className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">
                   <AnimatedMetricText value={String(totalArmada)} />
                 </p>
               </div>
-              <div className="rounded-xl border border-line bg-background p-3.5">
+              <div className="rounded-xl border border-line bg-background p-3 sm:p-3.5">
                 <p className="text-[11px] text-muted-foreground">
                   Total Penumpang
                 </p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">
+                <p className="mt-1 text-xl font-bold tabular-nums text-foreground sm:text-2xl">
                   <AnimatedMetricText value={String(totalPenumpang)} />
                 </p>
               </div>
-              <div className="rounded-xl border border-line bg-background p-3.5">
+              <div className="rounded-xl border border-line bg-background p-3 sm:p-3.5">
                 <p className="text-[11px] text-muted-foreground">
                   Status Terkirim
                 </p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-umb-navy">
+                <p className="mt-1 text-xl font-bold tabular-nums text-umb-navy sm:text-2xl">
                   <AnimatedMetricText value={String(totalTerkirim)} />
                 </p>
               </div>
-              <div className="rounded-xl border border-line bg-background p-3.5">
+              <div className="rounded-xl border border-line bg-background p-3 sm:p-3.5">
                 <p className="text-[11px] text-muted-foreground">
                   Sanksi Aktif
                 </p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-destructive">
+                <p className="mt-1 text-xl font-bold tabular-nums text-destructive sm:text-2xl">
                   <AnimatedMetricText value={String(totalSanksiAktif)} />
                 </p>
               </div>
@@ -333,31 +621,25 @@ function LaporanContent({ user }: { user: SijakUser }) {
                 </div>
               ) : (
                 <>
-                  {/* Tampilan Kartu Mobile (sembunyikan saat cetak PDF) */}
-                  <div className="space-y-2.5 md:hidden print:hidden">
+                  {/* Tampilan List Ringkas Mobile (sembunyikan saat cetak PDF) */}
+                  <div className="divide-y divide-line md:hidden print:hidden">
                     {filteredDepartures.map((rec, idx) => (
-                      <div
-                        key={rec.id}
-                        className="rounded-xl border border-line bg-background/70 p-3"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-1.5">
+                      <div key={rec.id} className="py-2.5 first:pt-0 last:pb-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-1.5">
                             <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
                               #{idx + 1}
                             </span>
-                            <span className="text-xs font-bold tabular-nums text-foreground">
+                            <span className="truncate text-xs font-bold tabular-nums text-foreground">
                               {rec.armadaNopol}
                             </span>
-                            <Badge
-                              variant="outline"
-                              className="border-line bg-surface text-[10px] font-semibold text-umb-navy"
-                            >
+                            <span className="shrink-0 text-[11px] font-bold text-umb-navy">
                               {rec.trayekKode}
-                            </Badge>
+                            </span>
                           </div>
                           <DepartureStatusBadge status={rec.status} />
                         </div>
-                        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                           <span className="truncate">
                             {rec.shelterNama} &middot; {rec.jamAktual}
                           </span>
@@ -440,11 +722,11 @@ function LaporanContent({ user }: { user: SijakUser }) {
                   Nihil pelanggaran operasional tercatat hari ini.
                 </p>
               ) : (
-                <div className="space-y-2">
+                <div className="divide-y divide-line">
                   {violations.map((v) => (
                     <div
                       key={v.id}
-                      className="flex flex-col gap-2 rounded-xl border border-line bg-background/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2">
@@ -482,7 +764,11 @@ function LaporanContent({ user }: { user: SijakUser }) {
         </Card>
       </Reveal>
 
-      <Reveal variant="rise" delay={90} className="no-print">
+      <Reveal
+        variant="rise"
+        delay={90}
+        className="no-print hidden md:block"
+      >
         <Card className="rounded-2xl border-line bg-surface shadow-none">
           <CardHeader className="flex flex-col gap-2 border-b border-line/70 pb-4 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -502,12 +788,12 @@ function LaporanContent({ user }: { user: SijakUser }) {
               </Button>
             )}
           </CardHeader>
-          <CardContent className="pt-4">
-            <div className="space-y-2.5">
+            <CardContent className="pt-4">
+            <div className="divide-y divide-line">
               {submissions.map((sub) => (
                 <div
                   key={sub.id}
-                  className="flex flex-col gap-2 rounded-xl border border-line bg-background/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">

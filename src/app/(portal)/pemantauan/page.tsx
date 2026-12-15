@@ -8,12 +8,13 @@ import {
   AnimatedMetricText,
   Reveal,
 } from "@/components/sijak/motion-primitives";
+import { PortalKpiGrid } from "@/components/sijak/portal-kpi-grid";
 import {
   SijakDropdown,
   type DropdownOption,
 } from "@/components/sijak/sijak-dropdown";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { RoleKpiCard } from "@/lib/beranda-data";
 import {
   ZONA_LABELS,
   getDepartures,
@@ -32,6 +33,7 @@ const ZONA_OPTIONS: DropdownOption<ZonaFilter>[] = [
 
 function PemantauanContent() {
   const [zonaFilter, setZonaFilter] = useState<ZonaFilter>("semua");
+  const [mobileTab, setMobileTab] = useState<"rute" | "shelter">("rute");
   const departures = useMemo(() => getDepartures(), []);
   const master = useMemo(() => getMasterData(), []);
   const violations = useMemo(() => getViolations(), []);
@@ -44,7 +46,7 @@ function PemantauanContent() {
   const totalArmada = filtered.length;
   const totalPenumpang = filtered.reduce((sum, d) => sum + d.jumlahPenumpang, 0);
   const rataRataPax =
-    totalArmada > 0 ? (totalPenumpang / totalArmada).toFixed(1).replace(".", ",") : "0";
+    totalArmada > 0 ? String(Math.round(totalPenumpang / totalArmada)) : "0";
   const withJeda = filtered.filter((d) => d.jedaMenit !== null);
   const tepatWaktu = withJeda.filter((d) => (d.jedaMenit ?? 99) <= 5).length;
   const persenTepat =
@@ -66,7 +68,7 @@ function PemantauanContent() {
       return {
         kode: t.kode,
         rute: t.rute,
-        ritase: items.length,
+        keberangkatan: items.length,
         penumpang: pax,
         avgJeda,
       };
@@ -78,6 +80,46 @@ function PemantauanContent() {
     10
   );
 
+  const desktopKpis: RoleKpiCard[] = [
+    {
+      id: "pemantauan-pax",
+      label: "Total Penumpang",
+      value: totalPenumpang.toLocaleString("id-ID"),
+      delta: `${totalArmada} Unit`,
+      deltaDirection: "up",
+      compareLabel: "Muatan terpantau hari ini",
+      featured: true,
+      icon: "users",
+    },
+    {
+      id: "pemantauan-armada",
+      label: "Keberangkatan",
+      value: String(totalArmada),
+      delta: `${master.trayek.length} Rute`,
+      deltaDirection: "up",
+      compareLabel: `${master.shelter.length} shelter aktif`,
+      icon: "bus",
+    },
+    {
+      id: "pemantauan-sanksi",
+      label: "Sanksi Aktif",
+      value: String(sanksiAktif),
+      delta: `${violations.length} Temuan`,
+      deltaDirection: sanksiAktif > 0 ? "down" : "flat",
+      compareLabel: "Unit diskors",
+      icon: "alert",
+    },
+    {
+      id: "pemantauan-jeda",
+      label: "Patuh Jeda 5 Menit",
+      value: `${persenTepat}%`,
+      delta: "Batas 5m",
+      deltaDirection: "flat",
+      compareLabel: `${tepatWaktu}/${withJeda.length} tepat jadwal`,
+      icon: "clock",
+    },
+  ];
+
   const shelterBreakdown = useMemo(() => {
     return master.shelter.map((s) => {
       const items = filtered.filter((d) => d.shelterNama === s.nama);
@@ -86,19 +128,19 @@ function PemantauanContent() {
       return {
         nama: s.nama,
         zona: s.defaultZona,
-        ritase: items.length,
+        keberangkatan: items.length,
         penumpang: pax,
-        rataRata: items.length > 0 ? (pax / items.length).toFixed(1) : "0",
+        rataRata: items.length > 0 ? String(Math.round(pax / items.length)) : "0",
         selisihCount,
       };
     });
   }, [master.shelter, filtered]);
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="space-y-3.5 sm:space-y-5">
       <Reveal variant="drop">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground sm:text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <p className="hidden text-xs text-muted-foreground sm:block sm:text-sm">
             <strong className="font-bold text-foreground tabular-nums">
               {totalArmada}
             </strong>{" "}
@@ -109,212 +151,283 @@ function PemantauanContent() {
             patuh jeda 5 mnt
           </p>
 
-          <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 sm:flex sm:items-center">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <SijakDropdown<ZonaFilter>
               size="sm"
-              align="right"
+              align="left"
               value={zonaFilter}
               onChange={setZonaFilter}
               options={ZONA_OPTIONS}
               ariaLabel="Saring pemantauan per zona jalur"
-              className="w-full sm:w-52"
+              className="min-w-0 flex-1 sm:w-52 sm:flex-none"
             />
 
             <Link
               href="/pelanggaran"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white transition-colors hover:bg-umb-navy-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-umb-navy px-3.5 text-xs font-semibold text-white transition-colors hover:bg-umb-navy-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:px-4"
             >
-              <AlertTriangle className="size-3.5" />
-              Catat Pelanggaran
+              <AlertTriangle className="size-3.5 shrink-0" />
+              <span className="sm:hidden">Pelanggaran</span>
+              <span className="hidden sm:inline">Catat Pelanggaran</span>
             </Link>
           </div>
         </div>
       </Reveal>
 
-      {/* 4 Metrik Pemantauan Live */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Reveal variant="pop" delay={0}>
-          <Card className="gap-1 border-umb-navy bg-umb-navy py-4 text-white shadow-2xs ring-0">
-            <CardContent className="px-4 sm:px-5">
-              <p className="text-xs font-semibold text-white/80">
-                Keberangkatan
-              </p>
-              <p className="mt-1.5 text-2xl font-extrabold tabular-nums sm:text-3xl">
-                <AnimatedMetricText value={String(totalArmada)} />
-              </p>
-              <p className="mt-1 text-[11px] text-white/75">
-                {master.trayek.length} rute aktif
-              </p>
-            </CardContent>
-          </Card>
-        </Reveal>
+      {/* Ringkasan Mobile Terpadu (1 kartu bersih, bebas 4 kotak terpisah) */}
+      <Reveal variant="pop" className="md:hidden">
+        <div className="overflow-hidden rounded-2xl border border-umb-navy/15 bg-surface shadow-[0_10px_26px_-14px_rgba(2,44,104,0.25)]">
+          <div className="bg-gradient-to-br from-[#022C68] via-[#03367D] to-[#0548A3] px-4 py-3.5 text-white">
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium text-white/75">
+                  Keberangkatan Hari Ini
+                </p>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="text-3xl leading-none font-extrabold tracking-tight tabular-nums">
+                    <AnimatedMetricText value={String(totalArmada)} />
+                  </span>
+                  <span className="text-[11px] font-medium text-white/80">
+                    {master.trayek.length} rute
+                  </span>
+                </div>
+              </div>
 
-        <Reveal variant="pop" delay={30}>
-          <Card className="gap-1 border border-line bg-surface py-4 shadow-2xs ring-0">
-            <CardContent className="px-4 sm:px-5">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Total Penumpang
+              <div className="min-w-[104px] shrink-0 rounded-xl border border-white/15 bg-white/[0.08] px-3 py-2 text-right">
+                <p className="text-[10px] font-medium text-white/75">
+                  Patuh Jeda 5m
+                </p>
+                <p className="mt-0.5 text-base font-extrabold text-white tabular-nums">
+                  {persenTepat}%
+                </p>
+                <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                  <div
+                    style={{ width: `${persenTepat}%` }}
+                    className="h-full rounded-full bg-umb-cyan"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 divide-x divide-line bg-surface">
+            <div className="min-w-0 px-3 py-2.5">
+              <p className="truncate text-[11px] font-medium text-muted-foreground">
+                Penumpang
               </p>
-              <p className="mt-1.5 text-2xl font-extrabold text-foreground tabular-nums sm:text-3xl">
+              <p className="mt-0.5 text-base font-extrabold text-foreground tabular-nums">
                 <AnimatedMetricText value={String(totalPenumpang)} />
               </p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                Rata-rata {rataRataPax} org/unit
+            </div>
+            <div className="min-w-0 px-3 py-2.5">
+              <p className="truncate text-[11px] font-medium text-muted-foreground">
+                Rata-rata
               </p>
-            </CardContent>
-          </Card>
-        </Reveal>
-
-        <Reveal variant="pop" delay={60}>
-          <Card className="gap-1 border border-line bg-surface py-4 shadow-2xs ring-0">
-            <CardContent className="px-4 sm:px-5">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Patuh Jeda 5 Menit
+              <p className="mt-0.5 text-base font-extrabold text-umb-navy tabular-nums">
+                {rataRataPax} <span className="text-[11px] font-semibold">org</span>
               </p>
-              <p className="mt-1.5 text-2xl font-extrabold text-umb-navy tabular-nums sm:text-3xl">
-                <AnimatedMetricText value={`${persenTepat}%`} />
-              </p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {tepatWaktu}/{withJeda.length} tepat jadwal
-              </p>
-            </CardContent>
-          </Card>
-        </Reveal>
-
-        <Reveal variant="pop" delay={90}>
-          <Card className="gap-1 border border-line bg-surface py-4 shadow-2xs ring-0">
-            <CardContent className="px-4 sm:px-5">
-              <p className="text-xs font-semibold text-muted-foreground">
+            </div>
+            <div className="min-w-0 px-3 py-2.5">
+              <p className="truncate text-[11px] font-medium text-muted-foreground">
                 Sanksi Aktif
               </p>
               <p
-                className={`mt-1.5 text-2xl font-extrabold tabular-nums sm:text-3xl ${
+                className={`mt-0.5 text-base font-extrabold tabular-nums ${
                   sanksiAktif > 0 ? "text-destructive" : "text-foreground"
                 }`}
               >
                 <AnimatedMetricText value={String(sanksiAktif)} />
               </p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {violations.length} temuan tercatat
-              </p>
-            </CardContent>
-          </Card>
-        </Reveal>
+            </div>
+          </div>
+        </div>
+      </Reveal>
+
+      {/* Pengalih Seksi Mobile: Per Rute vs Per Shelter */}
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-surface p-1.5 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileTab("rute")}
+          className={`min-h-10 rounded-xl px-3 text-xs font-semibold transition-colors ${
+            mobileTab === "rute"
+              ? "bg-umb-navy text-white"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Per Rute ({trayekBreakdown.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab("shelter")}
+          className={`min-h-10 rounded-xl px-3 text-xs font-semibold transition-colors ${
+            mobileTab === "shelter"
+              ? "bg-umb-navy text-white"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Per Shelter ({shelterBreakdown.length})
+        </button>
       </div>
 
-      {/* Perbandingan per Trayek & Kepadatan per Shelter */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        <Reveal delay={90} className="lg:col-span-6">
-          <Card className="h-full gap-4 border border-line bg-surface py-5 shadow-2xs ring-0">
-            <CardHeader className="flex flex-row items-center justify-between gap-2 px-5">
-              <CardTitle className="text-base font-bold text-foreground">
-                Beban per Rute
-              </CardTitle>
-              <Badge variant="secondary" className="text-[11px]">
-                Target 5 mnt
-              </Badge>
-            </CardHeader>
+      {/* 4 Metrik Pemantauan Live (Tablet/Desktop - seragam dengan Beranda) */}
+      <PortalKpiGrid
+        items={desktopKpis}
+        ariaLabel="Indikator pemantauan utama"
+      />
 
-            <CardContent className="space-y-3.5 px-5">
-              {trayekBreakdown.map((item) => {
-                const barWidth =
-                  item.penumpang > 0
-                    ? Math.max(8, Math.round((item.penumpang / maxTrayekPax) * 100))
-                    : 0;
-                return (
-                  <div key={item.kode} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <div className="min-w-0">
-                        <span className="font-bold text-umb-navy">
-                          {item.kode}
-                        </span>
-                        <span className="ml-2 truncate text-muted-foreground">
-                          {item.rute}
+      {/* Perbandingan per Rute & Rekap per Shelter */}
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-12">
+        <Reveal
+          delay={90}
+          className={`min-w-0 lg:col-span-6 ${
+            mobileTab === "rute" ? "block" : "hidden lg:block"
+          }`}
+        >
+          <Card className="flex h-full flex-col justify-between gap-4 overflow-hidden border border-line bg-surface py-4 shadow-2xs ring-0 sm:py-5">
+            <div>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 px-4 sm:px-5">
+                <CardTitle className="truncate text-base font-bold text-foreground">
+                  Beban per Rute
+                </CardTitle>
+                <span className="shrink-0 rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  Target jeda 5 mnt
+                </span>
+              </CardHeader>
+
+              <CardContent className="mt-3.5 space-y-3 px-4 sm:px-5">
+                {trayekBreakdown.map((item) => {
+                  const isActive = item.keberangkatan > 0;
+                  const barWidth =
+                    item.penumpang > 0
+                      ? Math.max(8, Math.round((item.penumpang / maxTrayekPax) * 100))
+                      : 0;
+                  return (
+                    <div
+                      key={item.kode}
+                      className={`space-y-1.5 ${!isActive ? "opacity-55" : ""}`}
+                    >
+                      <div className="flex items-center justify-between gap-2.5 text-xs">
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <span className="shrink-0 whitespace-nowrap rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-bold text-umb-navy tabular-nums">
+                            {item.kode}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                            {item.rute}
+                          </span>
+                        </div>
+                        <span className="shrink-0 whitespace-nowrap tabular-nums">
+                          <strong className="font-bold text-foreground">
+                            {item.penumpang} org
+                          </strong>{" "}
+                          <span className="text-[11px] text-muted-foreground">
+                            &middot; {item.keberangkatan}x
+                          </span>
                         </span>
                       </div>
-                      <span className="shrink-0 font-bold text-foreground tabular-nums">
-                        {item.penumpang} org ({item.ritase}x)
-                      </span>
-                    </div>
 
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-muted">
-                      <div
-                        style={{ width: `${barWidth}%` }}
-                        className="h-full rounded-full bg-umb-navy transition-[width] duration-200 motion-reduce:transition-none"
-                      />
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                        <div
+                          style={{ width: `${barWidth}%` }}
+                          className="h-full rounded-full bg-umb-navy transition-[width] duration-200 motion-reduce:transition-none"
+                        />
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </CardContent>
+                  );
+                })}
+              </CardContent>
+            </div>
+
+            <div className="border-t border-line px-4 pt-3 text-[11px] text-muted-foreground sm:px-5">
+              {trayekBreakdown.filter((t) => t.keberangkatan > 0).length} dari{" "}
+              {trayekBreakdown.length} rute beroperasi pada filter aktif
+            </div>
           </Card>
         </Reveal>
 
-        <Reveal delay={120} className="lg:col-span-6">
-          <Card className="flex h-full flex-col justify-between gap-4 border border-line bg-surface py-5 shadow-2xs ring-0">
+        <Reveal
+          delay={120}
+          className={`min-w-0 lg:col-span-6 ${
+            mobileTab === "shelter" ? "block" : "hidden lg:block"
+          }`}
+        >
+          <Card className="flex h-full flex-col justify-between gap-4 overflow-hidden border border-line bg-surface py-4 shadow-2xs ring-0 sm:py-5">
             <div>
-              <CardHeader className="flex flex-row items-center justify-between gap-2 px-5">
-                <CardTitle className="text-base font-bold text-foreground">
-                  Rekap per Shelter & Zona
+              <CardHeader className="flex flex-row items-center justify-between gap-2 px-4 sm:px-5">
+                <CardTitle className="truncate text-base font-bold text-foreground">
+                  Rekap per Shelter
                 </CardTitle>
+                <span className="shrink-0 rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  {shelterBreakdown.length} pos
+                </span>
               </CardHeader>
 
-              <CardContent className="mt-3 px-5">
-                {/* Kartu Shelter khusus Mobile */}
-                <div className="space-y-2.5 md:hidden">
+              <CardContent className="mt-3 px-4 sm:px-5">
+                {/* List Shelter Ringkas khusus Mobile */}
+                <div className="divide-y divide-line md:hidden">
                   {shelterBreakdown.map((sh) => (
                     <div
                       key={sh.nama}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-background/70 p-3"
+                      className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-bold text-foreground">
                           {sh.nama}
                         </p>
                         <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                          {ZONA_LABELS[sh.zona]} &middot; {sh.ritase} ritase
+                          {ZONA_LABELS[sh.zona]} &middot; {sh.keberangkatan}{" "}
+                          keberangkatan
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-xs font-extrabold text-umb-navy tabular-nums">
+                        <p className="whitespace-nowrap text-xs font-extrabold text-umb-navy tabular-nums">
                           {sh.penumpang} org
                         </p>
-                        <p className="text-[11px] text-muted-foreground tabular-nums">
-                          Rata-rata {sh.rataRata}
+                        <p className="whitespace-nowrap text-[11px] text-muted-foreground tabular-nums">
+                          Rata-rata {sh.rataRata} org
                         </p>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                {/* Tabel Shelter Desktop */}
+                {/* Tabel Shelter Desktop: 4 kolom bersih tanpa teks terpotong 2 baris */}
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-line text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                        <th className="py-2 pr-2">Shelter</th>
-                        <th className="px-2 py-2">Zona</th>
-                        <th className="px-2 py-2 text-right">Ritase</th>
-                        <th className="px-2 py-2 text-right">Penumpang</th>
-                        <th className="py-2 pl-2 text-right">Rata-rata</th>
+                        <th className="py-2 pr-3">Shelter & Jalur</th>
+                        <th className="px-2 py-2 text-right whitespace-nowrap">
+                          Berangkat
+                        </th>
+                        <th className="px-2 py-2 text-right whitespace-nowrap">
+                          Penumpang
+                        </th>
+                        <th className="py-2 pl-2 text-right whitespace-nowrap">
+                          Rata-rata
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
                       {shelterBreakdown.map((sh) => (
-                        <tr key={sh.nama}>
-                          <td className="py-3 pr-2 font-bold text-foreground">
-                            {sh.nama}
+                        <tr
+                          key={sh.nama}
+                          className="transition-colors hover:bg-surface-muted/40"
+                        >
+                          <td className="py-3 pr-3">
+                            <p className="whitespace-nowrap font-bold text-foreground">
+                              {sh.nama}
+                            </p>
+                            <p className="mt-0.5 whitespace-nowrap text-[11px] text-muted-foreground">
+                              {ZONA_LABELS[sh.zona]}
+                            </p>
                           </td>
-                          <td className="px-2 py-3 text-muted-foreground">
-                            {ZONA_LABELS[sh.zona]}
+                          <td className="px-2 py-3 text-right whitespace-nowrap font-semibold text-foreground tabular-nums">
+                            {sh.keberangkatan}x
                           </td>
-                          <td className="px-2 py-3 text-right font-semibold tabular-nums">
-                            {sh.ritase}
+                          <td className="px-2 py-3 text-right whitespace-nowrap font-bold text-umb-navy tabular-nums">
+                            {sh.penumpang} org
                           </td>
-                          <td className="px-2 py-3 text-right font-bold text-umb-navy tabular-nums">
-                            {sh.penumpang}
-                          </td>
-                          <td className="py-3 pl-2 text-right text-muted-foreground tabular-nums">
+                          <td className="py-3 pl-2 text-right whitespace-nowrap text-muted-foreground tabular-nums">
                             {sh.rataRata} org
                           </td>
                         </tr>
@@ -325,15 +438,15 @@ function PemantauanContent() {
               </CardContent>
             </div>
 
-            <div className="border-t border-line px-5 pt-4">
+            <div className="border-t border-line px-4 pt-3 sm:px-5">
               <div className="flex items-center justify-end">
                 <Link
                   href="/laporan"
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-umb-navy hover:underline"
                 >
-                  <FileSpreadsheet className="size-3.5" />
+                  <FileSpreadsheet className="size-3.5 shrink-0" />
                   <span>Unduh Laporan UPTAJ</span>
-                  <ArrowRight className="size-3.5" />
+                  <ArrowRight className="size-3.5 shrink-0" />
                 </Link>
               </div>
             </div>

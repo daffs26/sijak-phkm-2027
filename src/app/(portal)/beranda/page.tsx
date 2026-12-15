@@ -8,11 +8,9 @@ import {
   ArrowUpRight,
   Ban,
   BarChart3,
-  Bus,
   ClipboardCheck,
   ClipboardList,
   ClipboardPlus,
-  Clock,
   FileSpreadsheet,
   Plus,
   RotateCcw,
@@ -21,13 +19,13 @@ import {
   Settings,
   TrendingDown,
   TrendingUp,
-  Users,
 } from "lucide-react";
 import { usePortalUser } from "@/components/sijak/app-shell";
 import {
   BerandaBarChart,
   BerandaSegmentedGauge,
 } from "@/components/sijak/beranda-charts";
+import { PortalKpiGrid } from "@/components/sijak/portal-kpi-grid";
 import {
   AnimatedMetricText,
   Reveal,
@@ -39,7 +37,6 @@ import {
   BERANDA_BY_ROLE,
   type CompactDataRow,
   type RoleBerandaContent,
-  type RoleKpiCard,
 } from "@/lib/beranda-data";
 import { ROLE_LABELS } from "@/lib/session";
 import {
@@ -159,49 +156,6 @@ function QuickActionIcon({
   }
 }
 
-function KpiIcon({
-  icon,
-  featured,
-}: {
-  icon: RoleKpiCard["icon"];
-  featured?: boolean;
-}) {
-  const iconClass = "size-4";
-  const glyph =
-    icon === "bus" ? (
-      <Bus className={iconClass} />
-    ) : icon === "users" ? (
-      <Users className={iconClass} />
-    ) : icon === "alert" ? (
-      <AlertCircle className={iconClass} />
-    ) : (
-      <Clock className={iconClass} />
-    );
-
-  if (featured) {
-    return (
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-umb-navy shadow-xs">
-        {glyph}
-      </div>
-    );
-  }
-
-  const circleStyle =
-    icon === "users"
-      ? "bg-umb-navy text-white"
-      : icon === "alert"
-        ? "bg-umb-cyan text-white"
-        : "bg-accent text-umb-navy";
-
-  return (
-    <div
-      className={`flex size-10 shrink-0 items-center justify-center rounded-full ${circleStyle}`}
-    >
-      {glyph}
-    </div>
-  );
-}
-
 function buildLiveBerandaContent(
   role: SijakRole,
   departures: KeberangkatanRecord[],
@@ -279,7 +233,7 @@ function buildLiveBerandaContent(
         {
           ...base.kpis[1],
           value: totalPax.toLocaleString("id-ID"),
-          delta: `${totalUnit > 0 ? (totalPax / totalUnit).toFixed(1).replace(".", ",") : "0"} / unit`,
+          delta: `${totalUnit > 0 ? Math.round(totalPax / totalUnit) : 0} / unit`,
           compareLabel: "Total penumpang",
         },
         {
@@ -537,7 +491,7 @@ function BerandaContent({ user }: { user: SijakUser }) {
   const firstName = user.nama.split(" ")[0];
 
   return (
-    <div className="space-y-4 sm:space-y-5 md:space-y-6">
+    <div className="space-y-3.5 sm:space-y-5 md:space-y-6">
       {/* Tampilan Mobile: Kartu Hero Dua-Lapis Terpadu + Tray Aksi Cepat */}
       <Reveal variant="drop" className="md:hidden">
         <div className="overflow-hidden rounded-2xl border border-umb-navy/15 bg-surface shadow-[0_12px_30px_-14px_rgba(2,44,104,0.28)]">
@@ -636,64 +590,35 @@ function BerandaContent({ user }: { user: SijakUser }) {
         </div>
       </Reveal>
 
-      {/* Kartu KPI Sekunder khusus Mobile (2 kolom + 1 kartu melebar rapi) */}
+      {/* Metrik Sekunder Mobile: 1 kartu terpadu 3 kolom (bebas tumpukan kartu & minim teks) */}
       <section aria-label="Metrik ringkas mobile" className="md:hidden">
-        <div className="grid grid-cols-2 gap-2.5">
-          {secondaryKpis.map((kpi, idx) => {
-            const isFullWidth =
-              secondaryKpis.length === 3 && idx === secondaryKpis.length - 1;
-            return (
-              <Reveal
-                key={kpi.id}
-                variant="pop"
-                delay={idx * 25}
-                className={isFullWidth ? "col-span-2" : ""}
-              >
-                <Card className="h-full border border-line bg-surface py-3.5 shadow-xs ring-0">
-                  <CardContent
-                    className={`px-3.5 ${
-                      isFullWidth
-                        ? "flex items-center justify-between gap-3"
-                        : "flex flex-col justify-between gap-2"
+        <Reveal variant="pop" delay={20}>
+          <Card className="border border-line bg-surface py-0 shadow-2xs ring-0">
+            <CardContent className="grid grid-cols-3 divide-x divide-line p-0">
+              {secondaryKpis.slice(0, 3).map((kpi) => (
+                <div key={kpi.id} className="min-w-0 px-3 py-3">
+                  <p className="truncate text-[11px] font-medium text-muted-foreground">
+                    {kpi.label}
+                  </p>
+                  <p className="mt-1 truncate text-lg font-extrabold tracking-tight text-foreground tabular-nums">
+                    <AnimatedMetricText value={kpi.value} />
+                  </p>
+                  <span
+                    className={`mt-1 inline-flex max-w-full truncate rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                      kpi.deltaDirection === "up"
+                        ? "bg-accent text-umb-navy"
+                        : kpi.deltaDirection === "down"
+                          ? "bg-destructive/10 text-destructive"
+                          : "bg-surface-muted text-muted-foreground"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-[11px] font-semibold text-muted-foreground">
-                          {kpi.label}
-                        </p>
-                        <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
-                          <span className="text-xl font-extrabold tracking-tight text-foreground tabular-nums">
-                            <AnimatedMetricText value={kpi.value} />
-                          </span>
-                          <span
-                            className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                              kpi.deltaDirection === "up"
-                                ? "bg-accent text-umb-navy"
-                                : kpi.deltaDirection === "down"
-                                  ? "bg-destructive/10 text-destructive"
-                                  : "bg-surface-muted text-muted-foreground"
-                            }`}
-                          >
-                            {kpi.delta}
-                          </span>
-                        </div>
-                      </div>
-                      {!isFullWidth && <KpiIcon icon={kpi.icon} />}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-[11px] text-muted-foreground">
-                        {kpi.compareLabel}
-                      </p>
-                      {isFullWidth && <KpiIcon icon={kpi.icon} />}
-                    </div>
-                  </CardContent>
-                </Card>
-              </Reveal>
-            );
-          })}
-        </div>
+                    {kpi.delta}
+                  </span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </Reveal>
       </section>
 
       {/* Header & 4 Kartu KPI khusus Tablet/Desktop */}
@@ -727,88 +652,11 @@ function BerandaContent({ user }: { user: SijakUser }) {
         </div>
       </Reveal>
 
-      <section
-        aria-label="Indikator kinerja utama"
-        className="hidden md:block"
-      >
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {content.kpis.map((kpi, idx) => (
-            <Reveal
-              key={kpi.id}
-              variant="pop"
-              delay={idx * 30}
-              className="h-full"
-            >
-              <Card
-                className={`h-full gap-2 py-4 shadow-2xs ring-0 transition-colors duration-150 ${
-                  kpi.featured
-                    ? "border-umb-navy bg-umb-navy text-white"
-                    : "border border-line bg-surface text-foreground hover:border-slate-300"
-                }`}
-              >
-                <CardContent className="flex flex-col justify-between gap-3 px-5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p
-                        className={`truncate text-xs font-semibold ${
-                          kpi.featured
-                            ? "text-white/85"
-                            : "text-muted-foreground"
-                        }`}
-                      >
-                        {kpi.label}
-                      </p>
-
-                      <div className="mt-2 flex flex-wrap items-baseline gap-2">
-                        <span className="text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl">
-                          <AnimatedMetricText
-                            value={kpi.value}
-                            delay={idx * 30}
-                          />
-                        </span>
-
-                        <span
-                          className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            kpi.featured
-                              ? "bg-white/15 text-white"
-                              : kpi.deltaDirection === "up"
-                                ? "bg-accent text-umb-navy"
-                                : kpi.deltaDirection === "down"
-                                  ? "bg-destructive/10 text-destructive"
-                                  : "bg-surface-muted text-muted-foreground"
-                          }`}
-                        >
-                          {kpi.deltaDirection === "up" && (
-                            <TrendingUp className="size-2.5" />
-                          )}
-                          {kpi.deltaDirection === "down" && (
-                            <TrendingDown className="size-2.5" />
-                          )}
-                          {kpi.delta}
-                        </span>
-                      </div>
-                    </div>
-
-                    <KpiIcon icon={kpi.icon} featured={kpi.featured} />
-                  </div>
-
-                  <p
-                    className={`text-[11px] font-medium ${
-                      kpi.featured ? "text-white/75" : "text-muted-foreground"
-                    }`}
-                  >
-                    {kpi.compareLabel}
-                  </p>
-                </CardContent>
-              </Card>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+      <PortalKpiGrid items={content.kpis} />
 
       {/* Grafik Batang + Segmented Gauge */}
       <section className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <BerandaBarChart
             title={content.chartTitle}
             todayData={content.chartSeriesToday}
@@ -816,7 +664,7 @@ function BerandaContent({ user }: { user: SijakUser }) {
           />
         </div>
 
-        <div className="lg:col-span-5">
+        <div className="hidden min-w-0 md:block lg:col-span-5">
           <BerandaSegmentedGauge
             gauge={content.gauge}
             href={content.primaryCtaHref}
@@ -865,35 +713,30 @@ function BerandaContent({ user }: { user: SijakUser }) {
           </CardHeader>
 
           <CardContent className="px-4 sm:px-5">
-            {/* List Kartu Mobile (tanpa scroll horizontal) */}
-            <div className="space-y-2.5 md:hidden">
+            {/* List Ringkas Mobile (garis pemisah tipis, bebas kotak ganda) */}
+            <div className="divide-y divide-line md:hidden">
               {filteredRows.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-line py-6 text-center text-xs text-muted-foreground">
+                <p className="py-6 text-center text-xs text-muted-foreground">
                   Belum ada catatan yang cocok dengan pencarian Anda.
                 </p>
               ) : (
                 filteredRows.map((row) => (
                   <div
                     key={row.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-background/70 p-3"
+                    className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-umb-navy">
-                        <Bus className="size-4" />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-xs font-extrabold text-foreground tabular-nums">
+                          {row.kode}
+                        </span>
+                        <span className="shrink-0 text-[11px] font-bold text-umb-navy">
+                          {row.trayek}
+                        </span>
                       </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-xs font-extrabold text-foreground tabular-nums">
-                            {row.kode}
-                          </span>
-                          <span className="shrink-0 text-[11px] font-bold text-umb-navy">
-                            {row.trayek}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                          {row.shelter} &middot; {row.jam}
-                        </p>
-                      </div>
+                      <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                        {row.shelter} &middot; {row.jam}
+                      </p>
                     </div>
 
                     <div className="flex shrink-0 flex-col items-end gap-1">

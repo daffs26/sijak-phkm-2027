@@ -373,80 +373,61 @@ function DataHarianContent({
               </div>
             ) : (
               <>
-                {/* Tampilan Kartu khusus Mobile */}
-                <div className="space-y-3 md:hidden">
+                {/* Tampilan List Ringkas khusus Mobile (bebas kotak bertumpuk) */}
+                <div className="divide-y divide-line md:hidden">
                   {filteredRecords.map((rec) => (
                     <div
                       key={rec.id}
-                      className={`rounded-2xl border p-4 ${
+                      className={`py-3.5 first:pt-1 last:pb-1 ${
                         rec.status === "Cek Ulang"
-                          ? "border-destructive/40 bg-destructive/[0.03]"
-                          : "border-line bg-surface"
+                          ? "rounded-xl bg-destructive/[0.03] px-2.5"
+                          : ""
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-extrabold text-foreground tabular-nums">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate text-sm font-extrabold text-foreground tabular-nums">
                             {rec.armadaNopol}
-                          </p>
-                          <p className="text-xs font-semibold text-umb-navy">
-                            {rec.trayekKode} &middot; {rec.shelterNama}
-                          </p>
+                          </span>
+                          <span className="shrink-0 text-xs font-bold text-umb-navy">
+                            {rec.trayekKode}
+                          </span>
                         </div>
                         <DepartureStatusBadge status={rec.status} />
                       </div>
 
-                      <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-surface-muted/60 p-2.5 text-center text-xs">
-                        <div>
-                          <span className="block text-[10px] text-muted-foreground">
-                            Jam Aktual
-                          </span>
-                          <strong className="font-bold text-foreground tabular-nums">
-                            {rec.jamAktual}
-                          </strong>
-                        </div>
-                        <div>
-                          <span className="block text-[10px] text-muted-foreground">
-                            Penumpang
-                          </span>
-                          <strong className="font-bold text-foreground tabular-nums">
+                      <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <span className="truncate">
+                          {rec.shelterNama} &middot; {rec.jamAktual} &middot;{" "}
+                          <strong className="font-semibold text-foreground tabular-nums">
                             {rec.jumlahPenumpang} org
                           </strong>
-                        </div>
-                        <div>
-                          <span className="block text-[10px] text-muted-foreground">
-                            Waktu Server
-                          </span>
-                          <strong className="font-bold text-foreground tabular-nums">
-                            {rec.waktuServer.slice(0, 5)}
-                          </strong>
-                        </div>
-                      </div>
-
-                      {rec.catatanValidasi && (
-                        <p className="mt-2.5 flex items-start gap-1.5 text-xs font-medium text-destructive">
-                          <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
-                          <span>{rec.catatanValidasi}</span>
-                        </p>
-                      )}
-
-                      <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                        <span>
-                          {ZONA_LABELS[rec.zona]} &middot; {rec.dicatatOleh}
                         </span>
-                        {rec.status === "Cek Ulang" && (
+
+                        {rec.status === "Cek Ulang" ? (
                           <Button
                             type="button"
                             size="sm"
                             variant="outline"
                             onClick={() => openEditModal(rec)}
-                            className="h-10 rounded-full border-umb-navy px-4 text-xs font-semibold text-umb-navy"
+                            className="h-9 shrink-0 rounded-full border-umb-navy px-3 text-xs font-semibold text-umb-navy"
                           >
                             <PencilLine className="size-3.5" />
                             Perbaiki
                           </Button>
+                        ) : (
+                          <span className="shrink-0 text-[11px]">
+                            {rec.dicatatOleh.split(" ")[0]}
+                          </span>
                         )}
                       </div>
+
+                      {rec.catatanValidasi && (
+                        <p className="mt-1.5 flex items-start gap-1.5 text-[11px] font-medium text-destructive">
+                          <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+                          <span>{rec.catatanValidasi}</span>
+                        </p>
+                      )}
                     </div>
                   ))}
                 </div>

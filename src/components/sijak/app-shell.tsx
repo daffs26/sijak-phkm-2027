@@ -460,7 +460,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col pb-28 md:pb-8">
+      <div className="flex min-w-0 flex-1 flex-col pb-24 md:pb-8">
         <header className="sticky top-0 z-20 border-b border-line/80 bg-surface/95 backdrop-blur-sm">
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:h-15 sm:px-6">
             <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
@@ -575,7 +575,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 md:py-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 py-3.5 sm:px-6 sm:py-5 md:py-6">
           {isAuthorized ? (
             <PortalUserContext.Provider value={user}>
               <div key={user.role}>{children}</div>
@@ -670,7 +670,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           >
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" />
 
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-background p-3.5">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-line">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-umb-navy text-sm font-bold text-white">
                   {user.nama.charAt(0).toUpperCase()}
@@ -680,7 +680,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                     {user.nama}
                   </p>
                   <p className="truncate text-xs text-umb-navy">
-                    {ROLE_LABELS[user.role]} · NIP {user.nip}
+                    {ROLE_LABELS[user.role]}
                   </p>
                 </div>
               </div>
@@ -694,10 +694,10 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
 
-            <div className="mt-4">
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-foreground">
+            <div className="mt-3.5">
+              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                 <UserCheck className="size-3.5 text-umb-navy" />
-                Pratinjau Peran
+                Ganti Peran
               </p>
               <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
                 {(Object.keys(ROLE_LABELS) as SijakRole[]).map((role) => {
@@ -707,7 +707,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                       key={role}
                       type="button"
                       onClick={() => handleSwitchRole(role)}
-                      className={`min-h-9 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                      className={`min-h-9 shrink-0 rounded-full px-3 text-[11px] font-semibold transition-colors ${
                         active
                           ? "bg-umb-navy text-white"
                           : "border border-line bg-background text-muted-foreground hover:text-foreground"
@@ -721,10 +721,10 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="mt-4">
-              <p className="mb-2 text-xs font-bold text-foreground">
-                Semua Halaman ({allowedMenu.length})
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Semua Menu ({allowedMenu.length})
               </p>
-              <div className="space-y-2">
+              <div className="divide-y divide-line rounded-2xl border border-line bg-background/60">
                 {allowedMenu.map((item) => {
                   const isActive = currentRoute === item.href;
                   const badgeCount = liveBadgeCounts[item.href] ?? 0;
@@ -735,34 +735,31 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                       prefetch={true}
                       onMouseEnter={() => prefetchRoute(item.href)}
                       onClick={() => setShowMobileMenu(false)}
-                      className={`flex min-h-12 items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 transition-colors ${
+                      className={`flex min-h-12 items-center justify-between gap-3 px-3.5 py-2.5 transition-colors first:rounded-t-2xl last:rounded-b-2xl ${
                         isActive
-                          ? "border-umb-navy/30 bg-accent/60 text-umb-navy"
-                          : "border-line bg-background/70 text-foreground hover:bg-surface-muted"
+                          ? "bg-accent/60 font-semibold text-umb-navy"
+                          : "text-foreground hover:bg-surface-muted"
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div
-                          className={`flex size-9 items-center justify-center rounded-xl ${
-                            isActive
-                              ? "bg-umb-navy text-white"
-                              : "bg-surface text-umb-navy"
+                        <NavIcon
+                          iconKey={item.icon}
+                          className={`size-4 shrink-0 ${
+                            isActive ? "text-umb-navy" : "text-muted-foreground"
                           }`}
-                        >
-                          <NavIcon iconKey={item.icon} className="size-4" />
-                        </div>
-                        <span className="text-sm font-semibold">
+                        />
+                        <span className="text-sm font-medium">
                           {item.label}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2">
                         {badgeCount > 0 && (
-                          <span className="rounded-full bg-umb-navy px-2 py-0.5 text-[11px] font-bold text-white">
+                          <span className="rounded-full bg-umb-navy px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">
                             {badgeCount}
                           </span>
                         )}
-                        <ArrowRight className="size-4 text-muted-foreground" />
+                        <ArrowRight className="size-3.5 text-muted-foreground" />
                       </div>
                     </Link>
                   );
