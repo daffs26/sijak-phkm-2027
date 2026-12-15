@@ -92,7 +92,7 @@ function LaporanContent({ user }: { user: SijakUser }) {
 
   const trayekOptions: DropdownOption[] = useMemo(
     () => [
-      { value: "Semua", label: "Semua Trayek" },
+      { value: "Semua", label: "Semua Rute" },
       ...master.trayek.map((t) => ({
         value: t.kode,
         label: t.kode,
@@ -133,7 +133,7 @@ function LaporanContent({ user }: { user: SijakUser }) {
       "Jam Aktual",
       "Waktu Server",
       "Nopol Armada",
-      "Trayek",
+      "Rute",
       "Shelter",
       "Zona Jalur",
       "Jumlah Penumpang",
@@ -200,24 +200,24 @@ function LaporanContent({ user }: { user: SijakUser }) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Button
               type="button"
               variant="outline"
               onClick={handleExportCsv}
               disabled={filteredDepartures.length === 0}
-              className="h-11 rounded-full border-line bg-surface px-4 text-sm font-semibold text-foreground hover:bg-surface-muted"
+              className="h-11 rounded-full border-line bg-surface px-3.5 text-xs font-semibold text-foreground hover:bg-surface-muted sm:px-4 sm:text-sm"
             >
-              <FileSpreadsheet className="mr-1.5 h-4 w-4 text-umb-navy" />
-              Unduh Excel (CSV)
+              <FileSpreadsheet className="mr-1.5 size-4 text-umb-navy" />
+              Unduh CSV
             </Button>
             <Button
               type="button"
               onClick={handlePrintPdf}
-              className="h-11 rounded-full bg-umb-navy px-5 text-sm font-semibold text-white hover:bg-umb-navy-hover"
+              className="h-11 rounded-full bg-umb-navy px-3.5 text-xs font-semibold text-white hover:bg-umb-navy-hover sm:px-5 sm:text-sm"
             >
-              <Printer className="mr-1.5 h-4 w-4" />
-              Cetak / Simpan PDF
+              <Printer className="mr-1.5 size-4" />
+              Cetak PDF
             </Button>
           </div>
         </div>
@@ -242,8 +242,8 @@ function LaporanContent({ user }: { user: SijakUser }) {
                 value={trayekFilter}
                 onChange={setTrayekFilter}
                 options={trayekOptions}
-                placeholder="Filter trayek"
-                ariaLabel="Filter trayek laporan"
+                placeholder="Filter rute"
+                ariaLabel="Filter rute laporan"
               />
             </div>
 
@@ -287,7 +287,7 @@ function LaporanContent({ user }: { user: SijakUser }) {
                 </CardTitle>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Periode: {todayLabel} · Filter Status: {statusFilter} ·
-                  Trayek: {trayekFilter}
+                  Rute: {trayekFilter}
                 </p>
               </div>
               <div className="rounded-xl border border-line bg-background px-3.5 py-2 text-xs">
@@ -344,67 +344,106 @@ function LaporanContent({ user }: { user: SijakUser }) {
                     Tidak ada catatan pada filter ini
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Pilih filter Semua Status atau Semua Trayek untuk melihat
+                    Pilih filter Semua Status atau Semua Rute untuk melihat
                     data lengkap.
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-line">
-                  <table className="w-full min-w-[680px] border-collapse text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-line bg-background text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                        <th className="px-3.5 py-3">No</th>
-                        <th className="px-3.5 py-3">Jam</th>
-                        <th className="px-3.5 py-3">Armada</th>
-                        <th className="px-3.5 py-3">Trayek</th>
-                        <th className="px-3.5 py-3">Shelter & Jalur</th>
-                        <th className="px-3.5 py-3 text-right">Penumpang</th>
-                        <th className="px-3.5 py-3">Status</th>
-                        <th className="px-3.5 py-3">Petugas</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
-                      {filteredDepartures.map((rec, idx) => (
-                        <tr key={rec.id} className="hover:bg-background/60">
-                          <td className="px-3.5 py-3 tabular-nums text-muted-foreground">
-                            {idx + 1}
-                          </td>
-                          <td className="px-3.5 py-3 font-semibold tabular-nums text-foreground">
-                            {rec.jamAktual}
-                          </td>
-                          <td className="px-3.5 py-3 font-bold tabular-nums text-foreground">
-                            {rec.armadaNopol}
-                          </td>
-                          <td className="px-3.5 py-3">
+                <>
+                  {/* Tampilan Kartu Mobile (sembunyikan saat cetak PDF) */}
+                  <div className="space-y-2.5 md:hidden print:hidden">
+                    {filteredDepartures.map((rec, idx) => (
+                      <div
+                        key={rec.id}
+                        className="rounded-xl border border-line bg-background/70 p-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
+                              #{idx + 1}
+                            </span>
+                            <span className="text-xs font-bold tabular-nums text-foreground">
+                              {rec.armadaNopol}
+                            </span>
                             <Badge
                               variant="outline"
-                              className="border-line bg-surface font-semibold text-umb-navy"
+                              className="border-line bg-surface text-[10px] font-semibold text-umb-navy"
                             >
                               {rec.trayekKode}
                             </Badge>
-                          </td>
-                          <td className="px-3.5 py-3">
-                            <p className="font-medium text-foreground">
-                              {rec.shelterNama}
-                            </p>
-                            <p className="text-[11px] text-muted-foreground">
-                              {ZONA_LABELS[rec.zona]}
-                            </p>
-                          </td>
-                          <td className="px-3.5 py-3 text-right font-bold tabular-nums text-foreground">
+                          </div>
+                          <DepartureStatusBadge status={rec.status} />
+                        </div>
+                        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                          <span className="truncate">
+                            {rec.shelterNama} &middot; {rec.jamAktual}
+                          </span>
+                          <span className="shrink-0 font-bold tabular-nums text-foreground">
                             {rec.jumlahPenumpang} org
-                          </td>
-                          <td className="px-3.5 py-3">
-                            <DepartureStatusBadge status={rec.status} />
-                          </td>
-                          <td className="px-3.5 py-3 text-muted-foreground">
-                            {rec.dicatatOleh}
-                          </td>
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Tabel Resmi UPTAJ (Desktop & Print PDF) */}
+                  <div className="hidden overflow-x-auto rounded-xl border border-line md:block print:block">
+                    <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-line bg-background text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          <th className="px-3.5 py-3">No</th>
+                          <th className="px-3.5 py-3">Jam</th>
+                          <th className="px-3.5 py-3">Armada</th>
+                          <th className="px-3.5 py-3">Rute</th>
+                          <th className="px-3.5 py-3">Shelter & Jalur</th>
+                          <th className="px-3.5 py-3 text-right">Penumpang</th>
+                          <th className="px-3.5 py-3">Status</th>
+                          <th className="px-3.5 py-3">Petugas</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {filteredDepartures.map((rec, idx) => (
+                          <tr key={rec.id} className="hover:bg-background/60">
+                            <td className="px-3.5 py-3 tabular-nums text-muted-foreground">
+                              {idx + 1}
+                            </td>
+                            <td className="px-3.5 py-3 font-semibold tabular-nums text-foreground">
+                              {rec.jamAktual}
+                            </td>
+                            <td className="px-3.5 py-3 font-bold tabular-nums text-foreground">
+                              {rec.armadaNopol}
+                            </td>
+                            <td className="px-3.5 py-3">
+                              <Badge
+                                variant="outline"
+                                className="border-line bg-surface font-semibold text-umb-navy"
+                              >
+                                {rec.trayekKode}
+                              </Badge>
+                            </td>
+                            <td className="px-3.5 py-3">
+                              <p className="font-medium text-foreground">
+                                {rec.shelterNama}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {ZONA_LABELS[rec.zona]}
+                              </p>
+                            </td>
+                            <td className="px-3.5 py-3 text-right font-bold tabular-nums text-foreground">
+                              {rec.jumlahPenumpang} org
+                            </td>
+                            <td className="px-3.5 py-3">
+                              <DepartureStatusBadge status={rec.status} />
+                            </td>
+                            <td className="px-3.5 py-3 text-muted-foreground">
+                              {rec.dicatatOleh}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
 

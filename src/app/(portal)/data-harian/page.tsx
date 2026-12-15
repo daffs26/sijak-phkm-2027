@@ -45,11 +45,27 @@ const STATUS_TABS: { key: StatusFilter; label: string }[] = [
   { key: "selesai", label: "Diperiksa / Terkirim" },
 ];
 
+function getInitialStatusFilter(): StatusFilter {
+  if (typeof window === "undefined") return "semua";
+  const param = new URLSearchParams(window.location.search).get("filter");
+  if (
+    param === "cek-ulang" ||
+    param === "dicatat" ||
+    param === "siap" ||
+    param === "selesai"
+  ) {
+    return param;
+  }
+  return "semua";
+}
+
 function DataHarianContent({ user }: { user: SijakUser }) {
   const [records, setRecords] = useState<KeberangkatanRecord[]>(() =>
     getDepartures()
   );
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("semua");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(
+    getInitialStatusFilter
+  );
   const [trayekFilter, setTrayekFilter] = useState<string>("semua");
   const [searchQuery, setSearchQuery] = useState("");
   const [handoverNote, setHandoverNote] = useState("");
@@ -77,7 +93,7 @@ function DataHarianContent({ user }: { user: SijakUser }) {
 
   const trayekOptions: DropdownOption[] = useMemo(
     () => [
-      { value: "semua", label: "Semua Trayek" },
+      { value: "semua", label: "Semua Rute" },
       ...master.trayek.map((t) => ({ value: t.kode, label: t.kode, hint: t.rute })),
     ],
     [master.trayek]
@@ -264,7 +280,7 @@ function DataHarianContent({ user }: { user: SijakUser }) {
       <Reveal delay={110}>
         <Card className="gap-4 border border-line bg-surface py-4 shadow-xs ring-0">
           <CardHeader className="space-y-3 px-5">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
               {STATUS_TABS.map((tab) => {
                 const active = statusFilter === tab.key;
                 const badgeNum =
@@ -281,7 +297,7 @@ function DataHarianContent({ user }: { user: SijakUser }) {
                     key={tab.key}
                     type="button"
                     onClick={() => setStatusFilter(tab.key)}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       active
                         ? "border-umb-navy bg-umb-navy text-white"
                         : "border-line bg-surface text-muted-foreground hover:bg-surface-muted hover:text-foreground"
@@ -323,7 +339,7 @@ function DataHarianContent({ user }: { user: SijakUser }) {
                 value={trayekFilter}
                 onChange={setTrayekFilter}
                 options={trayekOptions}
-                ariaLabel="Saring berdasarkan trayek"
+                ariaLabel="Saring berdasarkan rute"
                 className="w-full sm:w-52"
               />
             </div>
@@ -422,7 +438,7 @@ function DataHarianContent({ user }: { user: SijakUser }) {
                             size="sm"
                             variant="outline"
                             onClick={() => openEditModal(rec)}
-                            className="h-9 rounded-lg border-umb-navy text-xs font-semibold text-umb-navy"
+                            className="h-10 rounded-full border-umb-navy px-4 text-xs font-semibold text-umb-navy"
                           >
                             <PencilLine className="size-3.5" />
                             Perbaiki
@@ -438,7 +454,7 @@ function DataHarianContent({ user }: { user: SijakUser }) {
                   <table className="w-full min-w-[760px] border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-line text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                        <th className="py-2.5 pr-3">Armada & Trayek</th>
+                        <th className="py-2.5 pr-3">Armada & Rute</th>
                         <th className="px-3 py-2.5">Shelter & Zona</th>
                         <th className="px-3 py-2.5">Jam Aktual</th>
                         <th className="px-3 py-2.5">Waktu Server</th>

@@ -280,7 +280,7 @@ export const BERANDA_BY_ROLE: Record<SijakRole, RoleBerandaContent> = {
       {
         id: "rem-pl-1",
         title: "2 catatan selisih penumpang",
-        detail: "Cek ulang trayek JAK-24 dan JAK-41 sebelum ganti shift.",
+        detail: "Cek ulang rute JAK-24 dan JAK-41 sebelum ganti shift.",
         time: "10 menit lalu",
         severity: "warning",
         href: "/data-harian",
@@ -500,7 +500,7 @@ export const BERANDA_BY_ROLE: Record<SijakRole, RoleBerandaContent> = {
         value: "54",
         delta: "+3,8%",
         deltaDirection: "up",
-        compareLabel: "12 trayek beroperasi",
+        compareLabel: "12 rute beroperasi",
         icon: "bus",
       },
       {
@@ -526,7 +526,7 @@ export const BERANDA_BY_ROLE: Record<SijakRole, RoleBerandaContent> = {
       {
         id: "rem-pw-1",
         title: "2 armada menunda berangkat di atas 12 menit",
-        detail: "Trayek JAK-33 perlu ditinjau untuk sanksi.",
+        detail: "Rute JAK-33 perlu ditinjau untuk sanksi.",
         time: "12 menit lalu",
         severity: "warning",
         href: "/pelanggaran",
@@ -580,7 +580,7 @@ export const BERANDA_BY_ROLE: Record<SijakRole, RoleBerandaContent> = {
         id: "master",
         label: "Armada Terdaftar",
         value: "64",
-        delta: "12 Trayek",
+        delta: "12 Rute",
         deltaDirection: "up",
         compareLabel: "Data induk terminal",
         icon: "bus",
@@ -616,7 +616,7 @@ export const BERANDA_BY_ROLE: Record<SijakRole, RoleBerandaContent> = {
       {
         id: "rem-ad-2",
         title: "2 armada baru masuk daftar operator KWK",
-        detail: "Cek kode trayek dan zona sebelum shift malam.",
+        detail: "Cek kode rute dan zona sebelum shift malam.",
         time: "2 jam lalu",
         severity: "info",
         href: "/admin",

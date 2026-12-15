@@ -13,6 +13,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowRight,
   BarChart3,
   Bell,
   Bus,
@@ -23,9 +24,12 @@ import {
   ClipboardPlus,
   FileSpreadsheet,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Settings,
   ShieldAlert,
+  UserCheck,
+  X,
 } from "lucide-react";
 import {
   SijakDropdown,
@@ -120,6 +124,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   );
   const [collapsed, setCollapsed] = useState(false);
   const [showNotif, setShowNotif] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   const prefetchedRef = useRef<Set<string>>(new Set());
 
@@ -133,15 +138,10 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     return NAV_ITEMS.filter((item) => item.roles.includes(user.role));
   }, [user]);
 
-  const mobileMenu = useMemo(() => {
-    if (allowedMenu.length <= 5) return allowedMenu;
-    return [
-      allowedMenu[0],
-      allowedMenu[1],
-      allowedMenu[3],
-      allowedMenu[4],
-      allowedMenu[allowedMenu.length - 1],
-    ];
+  // Untuk navigasi bawah ponsel: maksimal 4 menu utama + 1 tombol Menu bila lebih dari 4 item
+  const bottomTabs = useMemo(() => {
+    if (allowedMenu.length <= 4) return allowedMenu;
+    return allowedMenu.slice(0, 4);
   }, [allowedMenu]);
 
   const prefetchRoute = useCallback(
@@ -222,7 +222,17 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     };
   }, [showNotif]);
 
+  useEffect(() => {
+    if (!showMobileMenu) return;
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setShowMobileMenu(false);
+    }
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [showMobileMenu]);
+
   function handleLogout() {
+    setShowMobileMenu(false);
     clearSession();
     router.replace("/login?status=keluar");
   }
@@ -265,6 +275,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
+      {/* Sidebar Desktop */}
       <aside
         className={`hidden md:flex md:shrink-0 md:p-3 ${
           collapsed ? "md:w-[96px]" : "md:w-[272px]"
@@ -399,18 +410,24 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-6">
-        <header className="sticky top-0 z-20 border-b border-line bg-surface/95">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-umb-navy text-white md:hidden">
+      <div className="flex min-w-0 flex-1 flex-col pb-28 md:pb-8">
+        <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur-sm">
+          <div className="mx-auto flex h-15 max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <Link
+                href="/beranda"
+                prefetch={true}
+                onMouseEnter={() => prefetchRoute("/beranda")}
+                aria-label="Ke Beranda SIJAK"
+                className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-umb-navy text-white shadow-xs md:hidden"
+              >
                 <Bus className="size-4" />
-              </div>
+              </Link>
               <div className="min-w-0">
                 <h1 className="truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
                   {title}
                 </h1>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="truncate text-[11px] text-muted-foreground sm:text-xs">
                   {user.terminal}
                   {user.shift ? ` · ${user.shift}` : ""}
                 </p>
@@ -418,8 +435,9 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
-              <div className="hidden items-center gap-2 lg:flex">
-                <span className="text-[11px] font-medium text-muted-foreground">
+              {/* Role switcher muncul dari tablet (md) hingga desktop */}
+              <div className="hidden items-center gap-2 md:flex">
+                <span className="hidden text-[11px] font-medium text-muted-foreground lg:inline">
                   Lihat sebagai:
                 </span>
                 <SijakDropdown<SijakRole>
@@ -428,7 +446,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                   ariaLabel="Ganti peran pratinjau"
                   value={user.role}
                   onChange={handleSwitchRole}
-                  className="w-48"
+                  className="w-44 lg:w-48"
                   options={ROLE_OPTIONS}
                 />
               </div>
@@ -439,16 +457,16 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                   onClick={() => setShowNotif((prev) => !prev)}
                   aria-label="Buka notifikasi pengingat"
                   aria-expanded={showNotif}
-                  className="relative flex size-11 items-center justify-center rounded-xl border border-line bg-surface text-foreground transition-[background-color,transform] duration-150 hover:bg-surface-muted active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="relative flex size-11 items-center justify-center rounded-full border border-line bg-surface text-foreground transition-[background-color,transform] duration-150 hover:bg-surface-muted active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:rounded-xl"
                 >
                   <Bell className="size-4" />
                   {warningCount > 0 && (
-                    <span className="absolute top-2 right-2 flex size-2.5 rounded-full bg-umb-cyan ring-2 ring-surface" />
+                    <span className="absolute top-2.5 right-2.5 flex size-2 rounded-full bg-umb-cyan ring-2 ring-surface" />
                   )}
                 </button>
 
                 {showNotif && (
-                  <div className="animate-in fade-in zoom-in-95 slide-in-from-top-2 absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-line bg-surface p-3 shadow-xl duration-150">
+                  <div className="animate-in fade-in zoom-in-95 slide-in-from-top-2 fixed inset-x-3 top-17 z-50 rounded-2xl border border-line bg-surface p-3 shadow-xl duration-150 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-80 sm:origin-top-right">
                     <div className="flex items-center justify-between border-b border-line pb-2">
                       <span className="text-xs font-bold text-foreground">
                         Pengingat Hari Ini
@@ -483,7 +501,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 )}
               </div>
 
-              <div className="hidden items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-1.5 sm:flex">
+              {/* Chip Profil Desktop/Tablet */}
+              <div className="hidden items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-1.5 md:flex">
                 <div className="flex size-7 items-center justify-center rounded-full bg-umb-navy text-xs font-bold text-white">
                   {user.nama.charAt(0).toUpperCase()}
                 </div>
@@ -497,19 +516,20 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
 
+              {/* Avatar Profil Mobile (membuka drawer peran & menu lengkap) */}
               <button
                 type="button"
-                onClick={handleLogout}
-                aria-label="Keluar dari akun"
-                className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+                onClick={() => setShowMobileMenu(true)}
+                aria-label="Buka profil dan semua menu"
+                className="flex size-11 items-center justify-center rounded-full border border-umb-navy/20 bg-umb-navy text-xs font-bold text-white shadow-xs transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
               >
-                <LogOut className="size-4" />
+                {user.nama.charAt(0).toUpperCase()}
               </button>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6">
           {isAuthorized ? (
             <PortalUserContext.Provider value={user}>
               <div key={user.role}>{children}</div>
@@ -529,7 +549,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               <Button
                 type="button"
                 onClick={() => router.push("/beranda")}
-                className="mt-5 h-11 bg-umb-navy text-white hover:bg-umb-navy-hover"
+                className="mt-5 h-11 rounded-full bg-umb-navy px-6 text-white hover:bg-umb-navy-hover"
               >
                 Kembali ke Beranda
               </Button>
@@ -538,12 +558,13 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
+      {/* Bottom Navigation Khusus Mobile (Bergaya Native App Putih Bersih) */}
       <nav
         aria-label="Navigasi bawah ponsel"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-2 py-1.5 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 rounded-t-2xl border-t border-line bg-surface/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(2,44,104,0.06)] backdrop-blur-md md:hidden"
       >
         <div className="mx-auto flex max-w-md items-center justify-around gap-1">
-          {mobileMenu.map((item) => {
+          {bottomTabs.map((item) => {
             const isActive = currentRoute === item.href;
 
             return (
@@ -553,9 +574,9 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
                 prefetch={true}
                 onMouseEnter={() => prefetchRoute(item.href)}
                 onFocus={() => prefetchRoute(item.href)}
-                className={`relative flex min-h-12 min-w-[56px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-1 text-[11px] transition-colors duration-150 active:scale-95 ${
+                className={`relative flex min-h-12 min-w-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] transition-colors duration-150 active:scale-95 ${
                   isActive
-                    ? "bg-accent font-semibold text-umb-navy"
+                    ? "bg-accent font-bold text-umb-navy"
                     : "font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground"
                 }`}
               >
@@ -570,8 +591,151 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               </Link>
             );
           })}
+
+          <button
+            type="button"
+            onClick={() => setShowMobileMenu(true)}
+            aria-label="Buka semua menu dan ganti peran"
+            className={`relative flex min-h-12 min-w-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-1 text-[11px] transition-colors duration-150 active:scale-95 ${
+              showMobileMenu
+                ? "bg-accent font-bold text-umb-navy"
+                : "font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+            }`}
+          >
+            <LayoutGrid className="size-4" />
+            <span>Menu</span>
+          </button>
         </div>
       </nav>
+
+      {/* Mobile Bottom Sheet Drawer: Semua Menu, Pengalih Peran & Akun */}
+      {showMobileMenu && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu dan akun SIJAK"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/45 backdrop-blur-[1px] md:hidden"
+          onClick={() => setShowMobileMenu(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-in slide-in-from-bottom-4 fade-in max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl border-t border-line bg-surface px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl duration-200"
+          >
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" />
+
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-background p-3.5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-umb-navy text-sm font-bold text-white">
+                  {user.nama.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-foreground">
+                    {user.nama}
+                  </p>
+                  <p className="truncate text-xs text-umb-navy">
+                    {ROLE_LABELS[user.role]} · NIP {user.nip}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMobileMenu(false)}
+                aria-label="Tutup menu"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="mt-4">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <UserCheck className="size-3.5 text-umb-navy" />
+                Pratinjau Peran
+              </p>
+              <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
+                {(Object.keys(ROLE_LABELS) as SijakRole[]).map((role) => {
+                  const active = user.role === role;
+                  return (
+                    <button
+                      key={role}
+                      type="button"
+                      onClick={() => handleSwitchRole(role)}
+                      className={`min-h-9 shrink-0 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                        active
+                          ? "bg-umb-navy text-white"
+                          : "border border-line bg-background text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {ROLE_LABELS[role]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <p className="mb-2 text-xs font-bold text-foreground">
+                Semua Halaman ({allowedMenu.length})
+              </p>
+              <div className="space-y-2">
+                {allowedMenu.map((item) => {
+                  const isActive = currentRoute === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      prefetch={true}
+                      onMouseEnter={() => prefetchRoute(item.href)}
+                      onClick={() => setShowMobileMenu(false)}
+                      className={`flex min-h-12 items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 transition-colors ${
+                        isActive
+                          ? "border-umb-navy/30 bg-accent/60 text-umb-navy"
+                          : "border-line bg-background/70 text-foreground hover:bg-surface-muted"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`flex size-9 items-center justify-center rounded-xl ${
+                            isActive
+                              ? "bg-umb-navy text-white"
+                              : "bg-surface text-umb-navy"
+                          }`}
+                        >
+                          <NavIcon iconKey={item.icon} className="size-4" />
+                        </div>
+                        <span className="text-sm font-semibold">
+                          {item.label}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {item.badgeCount && item.badgeCount > 0 && (
+                          <span className="rounded-full bg-umb-navy px-2 py-0.5 text-[11px] font-bold text-white">
+                            {item.badgeCount}
+                          </span>
+                        )}
+                        <ArrowRight className="size-4 text-muted-foreground" />
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-4 border-t border-line pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleLogout}
+                className="h-11 w-full rounded-full border-destructive/30 bg-surface text-xs font-semibold text-destructive hover:bg-destructive/10"
+              >
+                <LogOut className="mr-1.5 size-4" />
+                Keluar dari Akun
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

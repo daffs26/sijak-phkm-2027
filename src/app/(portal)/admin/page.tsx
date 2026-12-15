@@ -259,7 +259,7 @@ function AdminContent({ user }: { user: SijakUser }) {
     if (!cleanedKode || !trayekRute.trim()) {
       setBanner({
         type: "error",
-        title: "Kode dan rute trayek wajib diisi",
+        title: "Kode dan lintasan rute wajib diisi",
         message: "Isi kode rute (misal JAK-74) beserta lintasan singkatnya.",
       });
       return;
@@ -268,8 +268,8 @@ function AdminContent({ user }: { user: SijakUser }) {
     if (master.trayek.some((t) => t.kode.toUpperCase() === cleanedKode)) {
       setBanner({
         type: "error",
-        title: "Kode trayek sudah ada",
-        message: `Trayek ${cleanedKode} sudah terdaftar di Terminal Pulogadung.`,
+        title: "Kode rute sudah ada",
+        message: `Rute ${cleanedKode} sudah terdaftar di Terminal Pulogadung.`,
       });
       return;
     }
@@ -286,7 +286,7 @@ function AdminContent({ user }: { user: SijakUser }) {
     setTrayekJeda("5");
     setBanner({
       type: "success",
-      title: "Trayek baru ditambahkan",
+      title: "Rute baru ditambahkan",
       message: `${cleanedKode} (${trayekRute.trim()}) siap dipilih petugas lapangan.`,
     });
   }
@@ -392,7 +392,7 @@ function AdminContent({ user }: { user: SijakUser }) {
             Kelola Admin Terminal
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Atur akun petugas, data master armada, trayek, shelter, serta
+            Atur akun petugas, data master armada, rute, shelter, serta
             pengganti shift harian.
           </p>
         </div>
@@ -426,7 +426,7 @@ function AdminContent({ user }: { user: SijakUser }) {
 
           <Card className="rounded-2xl border-line bg-surface shadow-none">
             <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">Trayek & Shelter</p>
+              <p className="text-xs text-muted-foreground">Rute & Shelter</p>
               <p className="mt-1.5 text-2xl font-bold tabular-nums text-umb-navy">
                 <AnimatedMetricText
                   value={`${master.trayek.length} / ${master.shelter.length}`}
@@ -456,7 +456,7 @@ function AdminContent({ user }: { user: SijakUser }) {
         <div
           role="tablist"
           aria-label="Menu pengelolaan admin"
-          className="flex flex-wrap gap-2 rounded-2xl border border-line bg-surface p-2"
+          className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto rounded-2xl border border-line bg-surface p-2 sm:flex-wrap sm:overflow-visible"
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -471,7 +471,7 @@ function AdminContent({ user }: { user: SijakUser }) {
                   setActiveTab(tab.id);
                   setBanner(null);
                 }}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${
                   active
                     ? "bg-umb-navy text-white"
                     : "text-muted-foreground hover:bg-surface-muted hover:text-foreground"
@@ -632,13 +632,13 @@ function AdminContent({ user }: { user: SijakUser }) {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
                       onClick={() => handleResetPassword(u)}
-                      className="h-9 rounded-full border-line bg-surface px-3 text-xs font-semibold text-foreground hover:bg-surface-muted"
+                      className="h-10 rounded-full border-line bg-surface px-3 text-xs font-semibold text-foreground hover:bg-surface-muted sm:h-9"
                     >
                       <KeyRound className="mr-1.5 h-3.5 w-3.5 text-umb-navy" />
                       Reset Sandi
@@ -648,7 +648,7 @@ function AdminContent({ user }: { user: SijakUser }) {
                       size="sm"
                       variant="outline"
                       onClick={() => handleToggleUser(u)}
-                      className={`h-9 rounded-full px-3 text-xs font-semibold ${
+                      className={`h-10 rounded-full px-3 text-xs font-semibold sm:h-9 ${
                         u.aktif
                           ? "border-destructive/30 bg-surface text-destructive hover:bg-destructive/10"
                           : "border-umb-navy/30 bg-surface text-umb-navy hover:bg-accent"
@@ -667,11 +667,11 @@ function AdminContent({ user }: { user: SijakUser }) {
       {activeTab === "master" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-2">
+            <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
               {(
                 [
                   { id: "armada", label: `Armada (${master.armada.length})`, icon: Bus },
-                  { id: "trayek", label: `Trayek (${master.trayek.length})`, icon: Route },
+                  { id: "trayek", label: `Rute (${master.trayek.length})`, icon: Route },
                   { id: "shelter", label: `Shelter (${master.shelter.length})`, icon: MapPin },
                 ] as const
               ).map((sub) => {
@@ -682,7 +682,7 @@ function AdminContent({ user }: { user: SijakUser }) {
                     key={sub.id}
                     type="button"
                     onClick={() => setMasterSubTab(sub.id)}
-                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors ${
+                    className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-colors ${
                       active
                         ? "bg-umb-navy text-white"
                         : "border border-line bg-surface text-muted-foreground hover:text-foreground"
@@ -738,14 +738,14 @@ function AdminContent({ user }: { user: SijakUser }) {
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-xs font-semibold">
-                        Trayek Utama
+                        Rute Utama
                       </Label>
                       <SijakDropdown
                         value={armadaTrayek}
                         onChange={setArmadaTrayek}
                         options={trayekOptions}
-                        placeholder="Pilih trayek"
-                        ariaLabel="Pilih trayek armada"
+                        placeholder="Pilih rute"
+                        ariaLabel="Pilih rute armada"
                       />
                     </div>
                     <Button
@@ -796,14 +796,14 @@ function AdminContent({ user }: { user: SijakUser }) {
               <Card className="rounded-2xl border-line bg-surface shadow-none lg:col-span-5">
                 <CardHeader className="border-b border-line/70 pb-4">
                   <CardTitle className="text-base font-semibold">
-                    Tambah Rute Trayek
+                    Tambah Rute Baru
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-5">
                   <form onSubmit={handleAddTrayek} className="space-y-3.5">
                     <div className="space-y-1.5">
                       <Label htmlFor="m-kode" className="text-xs font-semibold">
-                        Kode Trayek
+                        Kode Rute
                       </Label>
                       <Input
                         id="m-kode"
@@ -843,7 +843,7 @@ function AdminContent({ user }: { user: SijakUser }) {
                       type="submit"
                       className="h-11 w-full rounded-full bg-umb-navy text-sm font-semibold text-white hover:bg-umb-navy-hover"
                     >
-                      Simpan Trayek
+                      Simpan Rute
                     </Button>
                   </form>
                 </CardContent>

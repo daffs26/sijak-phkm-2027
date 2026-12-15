@@ -108,7 +108,7 @@ function PemantauanContent() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 sm:flex sm:items-center">
             <SijakDropdown<ZonaFilter>
               size="sm"
               align="right"
@@ -116,12 +116,12 @@ function PemantauanContent() {
               onChange={setZonaFilter}
               options={ZONA_OPTIONS}
               ariaLabel="Saring pemantauan per zona jalur"
-              className="w-52"
+              className="w-full sm:w-52"
             />
 
             <Link
               href="/pelanggaran"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-umb-navy px-3.5 text-xs font-semibold text-white transition-colors hover:bg-umb-navy-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-umb-navy px-4 text-xs font-semibold text-white transition-colors hover:bg-umb-navy-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:rounded-xl"
             >
               <AlertTriangle className="size-3.5" />
               Catat Pelanggaran
@@ -208,10 +208,10 @@ function PemantauanContent() {
             <CardHeader className="flex flex-row items-center justify-between gap-2 px-5">
               <div>
                 <CardTitle className="text-base font-bold text-foreground">
-                  Beban per Trayek Pulogadung
+                  Beban per Rute Pulogadung
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
-                  7 trayek Jaklingko aktif hari berjalan
+                  7 rute Jaklingko aktif hari berjalan
                 </p>
               </div>
               <Badge variant="secondary" className="text-[11px]">
@@ -269,7 +269,35 @@ function PemantauanContent() {
               </CardHeader>
 
               <CardContent className="mt-3 px-5">
-                <div className="overflow-x-auto">
+                {/* Kartu Shelter khusus Mobile */}
+                <div className="space-y-2.5 md:hidden">
+                  {shelterBreakdown.map((sh) => (
+                    <div
+                      key={sh.nama}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-background/70 p-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-foreground">
+                          {sh.nama}
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                          {ZONA_LABELS[sh.zona]} &middot; {sh.ritase} ritase
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-xs font-extrabold text-umb-navy tabular-nums">
+                          {sh.penumpang} org
+                        </p>
+                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                          Rata-rata {sh.rataRata}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Tabel Shelter Desktop */}
+                <div className="hidden overflow-x-auto md:block">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-line text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">

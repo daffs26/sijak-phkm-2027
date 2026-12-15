@@ -108,6 +108,19 @@ interface FormNotice {
   message: string;
 }
 
+function getInitialViolationFilter(): "Semua" | StatusSanksi {
+  if (typeof window === "undefined") return "Semua";
+  const param = new URLSearchParams(window.location.search).get("status");
+  if (
+    param === "Sanksi Aktif" ||
+    param === "Temuan Rekap" ||
+    param === "Sanksi Selesai"
+  ) {
+    return param;
+  }
+  return "Semua";
+}
+
 function PelanggaranContent({ user }: { user: SijakUser }) {
   const [master] = useState(() => getMasterData());
   const [records, setRecords] = useState<PelanggaranRecord[]>(() =>
@@ -126,7 +139,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
   const [listNotice, setListNotice] = useState<string | null>(null);
 
   const [statusFilter, setStatusFilter] = useState<"Semua" | StatusSanksi>(
-    "Semua"
+    getInitialViolationFilter
   );
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -319,7 +332,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
             variant="outline"
             nativeButton={false}
             render={<Link href="/laporan" />}
-            className="h-10 rounded-full border-line bg-surface px-4 text-xs font-semibold text-foreground shadow-2xs hover:bg-surface-muted"
+            className="h-10 w-full justify-center rounded-full border-line bg-surface px-4 text-xs font-semibold text-foreground shadow-2xs hover:bg-surface-muted sm:w-auto"
           >
             <FileText className="mr-1.5 size-3.5 text-umb-navy" />
             Lihat di Laporan UPTAJ
@@ -442,7 +455,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                       </span>
                     </div>
                   </div>
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground text-white">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-umb-navy text-white">
                     <CheckCircle2 className="size-4" />
                   </div>
                 </div>
@@ -533,7 +546,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
+                  <div className="min-w-0 space-y-1.5">
                     <Label className="text-xs font-semibold text-foreground">
                       Lokasi Jalur
                     </Label>
@@ -546,7 +559,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                     />
                   </div>
 
-                  <div className="space-y-1.5">
+                  <div className="min-w-0 space-y-1.5">
                     <Label
                       htmlFor="kode-sigap"
                       className="text-xs font-semibold text-foreground"
@@ -798,14 +811,14 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                       type="search"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Cari nopol, trayek, SIGAP..."
+                      placeholder="Cari nopol, rute, SIGAP..."
                       aria-label="Cari temuan pelanggaran"
                       className="h-9 rounded-full border-line bg-surface-muted/60 pl-8 text-xs focus-visible:bg-surface"
                     />
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
+                <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                   {FILTER_TABS.map((tab) => {
                     const active = statusFilter === tab.value;
                     return (
@@ -813,7 +826,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                         key={tab.value}
                         type="button"
                         onClick={() => setStatusFilter(tab.value)}
-                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                        className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors ${
                           active
                             ? "bg-umb-navy text-white"
                             : "bg-surface-muted text-muted-foreground hover:text-foreground"
@@ -944,7 +957,7 @@ function PelanggaranContent({ user }: { user: SijakUser }) {
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleCompleteSanction(item)}
-                                className="h-9 shrink-0 rounded-full border-umb-navy/30 bg-surface px-3.5 text-xs font-semibold text-umb-navy hover:bg-accent"
+                                className="h-10 w-full shrink-0 rounded-full border-umb-navy/30 bg-surface px-3.5 text-xs font-semibold text-umb-navy hover:bg-accent sm:h-9 sm:w-auto"
                               >
                                 <CheckCircle2 className="mr-1.5 size-3.5" />
                                 Tandai Selesai

@@ -472,7 +472,7 @@ export function validateKeberangkatanInput(
   const flags: ValidationFlag[] = [];
 
   if (!input.trayekKode) {
-    fieldErrors.trayekKode = "Pilih kode trayek terlebih dahulu.";
+    fieldErrors.trayekKode = "Pilih kode rute terlebih dahulu.";
   }
   if (!input.armadaNopol) {
     fieldErrors.armadaNopol = "Pilih nopol armada yang berangkat.";

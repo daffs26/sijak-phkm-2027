@@ -319,7 +319,7 @@ export function BerandaSegmentedGauge({
                   <span className="text-lg font-extrabold text-foreground tabular-nums">
                     {gauge.rightMetricValue}
                   </span>
-                  <span className="rounded-full bg-foreground px-2 py-0.5 text-[10px] font-bold text-white">
+                  <span className="rounded-full bg-umb-navy px-2 py-0.5 text-[10px] font-bold text-white">
                     {gauge.rightMetricBadge}
                   </span>
                 </div>

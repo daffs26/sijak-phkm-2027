@@ -47,12 +47,27 @@ const QUEUE_TABS: { key: QueueFilter; label: string }[] = [
   { key: "semua", label: "Semua" },
 ];
 
+function getInitialQueueFilter(): QueueFilter {
+  if (typeof window === "undefined") return "menunggu";
+  const param = new URLSearchParams(window.location.search).get("filter");
+  if (
+    param === "menunggu" ||
+    param === "diperiksa" ||
+    param === "cek-ulang" ||
+    param === "terkirim" ||
+    param === "semua"
+  ) {
+    return param;
+  }
+  return "menunggu";
+}
+
 function PemeriksaanContent({ user }: { user: SijakUser }) {
   const [records, setRecords] = useState<KeberangkatanRecord[]>(() =>
     getDepartures()
   );
   const [logs, setLogs] = useState<StatusLogEntry[]>(() => getStatusLogs());
-  const [filter, setFilter] = useState<QueueFilter>("menunggu");
+  const [filter, setFilter] = useState<QueueFilter>(getInitialQueueFilter);
   const [uptajNote, setUptajNote] = useState("");
   const [notice, setNotice] = useState<{
     title: string;
@@ -197,33 +212,33 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
       {/* Ringkasan Antrean + Panel Kirim UPTAJ */}
       <Reveal delay={60}>
         <div className="grid gap-4 lg:grid-cols-12">
-          <div className="grid grid-cols-3 gap-3 lg:col-span-5">
-            <Card className="gap-1 border border-line bg-surface py-3.5 shadow-xs ring-0">
-              <CardContent className="px-4">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:col-span-5">
+            <Card className="gap-1 border border-line bg-surface py-3 shadow-xs ring-0 sm:py-3.5">
+              <CardContent className="px-3 sm:px-4">
                 <p className="text-[11px] font-semibold text-muted-foreground">
                   Menunggu
                 </p>
-                <p className="mt-1 text-2xl font-extrabold text-foreground tabular-nums">
+                <p className="mt-1 text-xl font-extrabold text-foreground tabular-nums sm:text-2xl">
                   <AnimatedMetricText value={String(waitingCount)} />
                 </p>
               </CardContent>
             </Card>
-            <Card className="gap-1 border border-line bg-surface py-3.5 shadow-xs ring-0">
-              <CardContent className="px-4">
+            <Card className="gap-1 border border-line bg-surface py-3 shadow-xs ring-0 sm:py-3.5">
+              <CardContent className="px-3 sm:px-4">
                 <p className="text-[11px] font-semibold text-muted-foreground">
                   Diperiksa
                 </p>
-                <p className="mt-1 text-2xl font-extrabold text-umb-navy tabular-nums">
+                <p className="mt-1 text-xl font-extrabold text-umb-navy tabular-nums sm:text-2xl">
                   <AnimatedMetricText value={String(verifiedCount)} />
                 </p>
               </CardContent>
             </Card>
-            <Card className="gap-1 border border-line bg-surface py-3.5 shadow-xs ring-0">
-              <CardContent className="px-4">
+            <Card className="gap-1 border border-line bg-surface py-3 shadow-xs ring-0 sm:py-3.5">
+              <CardContent className="px-3 sm:px-4">
                 <p className="text-[11px] font-semibold text-muted-foreground">
                   Terkirim
                 </p>
-                <p className="mt-1 text-2xl font-extrabold text-foreground tabular-nums">
+                <p className="mt-1 text-xl font-extrabold text-foreground tabular-nums sm:text-2xl">
                   <AnimatedMetricText value={String(sentCount)} />
                 </p>
               </CardContent>
@@ -268,7 +283,7 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
                 Antrean Catatan Lapangan
               </CardTitle>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                 {QUEUE_TABS.map((tab) => {
                   const active = filter === tab.key;
                   return (
@@ -276,7 +291,7 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
                       key={tab.key}
                       type="button"
                       onClick={() => setFilter(tab.key)}
-                      className={`min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      className={`min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         active
                           ? "border-umb-navy bg-umb-navy text-white"
                           : "border-line bg-surface text-muted-foreground hover:bg-surface-muted hover:text-foreground"
@@ -345,7 +360,7 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
                         </div>
 
                         {canReview && (
-                          <div className="flex shrink-0 gap-2">
+                          <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
                             <Button
                               type="button"
                               size="sm"
@@ -354,7 +369,7 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
                                 setRejectTarget(rec);
                                 setRejectReason("");
                               }}
-                              className="h-10 rounded-xl border-line text-xs font-semibold text-foreground hover:border-destructive/40 hover:bg-destructive/5 hover:text-destructive"
+                              className="h-11 rounded-full border-line text-xs font-semibold text-foreground hover:border-destructive/40 hover:bg-destructive/5 hover:text-destructive sm:h-10 sm:rounded-xl"
                             >
                               <RotateCcw className="size-3.5" />
                               Kembalikan
@@ -364,7 +379,7 @@ function PemeriksaanContent({ user }: { user: SijakUser }) {
                               type="button"
                               size="sm"
                               onClick={() => handleApprove(rec)}
-                              className="h-10 rounded-xl bg-umb-navy text-xs font-semibold text-white hover:bg-umb-navy-hover"
+                              className="h-11 rounded-full bg-umb-navy text-xs font-semibold text-white hover:bg-umb-navy-hover sm:h-10 sm:rounded-xl"
                             >
                               <Check className="size-3.5" />
                               Diperiksa

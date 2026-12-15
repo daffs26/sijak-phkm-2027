@@ -37,7 +37,7 @@ const HIGHLIGHT_ITEMS = [
   {
     title: "Catat keberangkatan langsung di jalur",
     description:
-      "Petugas mencatat nopol, trayek, shelter, dan jumlah penumpang lewat ponsel.",
+      "Petugas mencatat nopol, rute, shelter, dan jumlah penumpang lewat ponsel.",
   },
   {
     title: "Serah terima shift tanpa selisih",
